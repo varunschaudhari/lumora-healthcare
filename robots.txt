@@ -1,0 +1,5 @@
+User-agent: *
+Disallow: /contact.php
+Disallow: /thank-you.html
+
+Sitemap: https://lumora-healthcare.com/sitemap.xml
