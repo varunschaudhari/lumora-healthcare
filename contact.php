@@ -12,7 +12,13 @@
 declare(strict_types=1);
 
 // Where enquiries are delivered.
-const LUMORA_TO = 'info@dentalclaimdesk.com';
+const LUMORA_TO = 'info@lumora-healthcare.com';
+
+// Copies of every enquiry (the co-founders). Use [] to send to LUMORA_TO only.
+const LUMORA_CC = [
+    'bhatiasince042625@gmail.com',
+    'sramaiyya29@gmail.com',
+];
 
 // Sender address. Use an address on the website's own domain so messages are
 // not flagged as spoofed (create it on your host, or make sure SPF allows it).
@@ -36,6 +42,7 @@ const SERVICES = [
     'payment-posting' => 'Payment posting',
     'patient-billing' => 'Patient billing & statements',
     'reporting'       => 'Reporting & insights',
+    'equipment'       => 'Dental equipment',
     'not-sure'        => 'Not sure yet',
 ];
 
@@ -110,13 +117,18 @@ $body = implode("\n", [
     'Sent ' . gmdate('Y-m-d H:i') . ' UTC. Reply to this email to answer the sender directly.',
 ]);
 
-$headers = implode("\r\n", [
+$headerLines = [
     'From: ' . LUMORA_FROM_NAME . ' <' . LUMORA_FROM . '>',
     'Reply-To: ' . $email,
+];
+if (LUMORA_CC) {
+    $headerLines[] = 'Cc: ' . implode(', ', LUMORA_CC);
+}
+$headers = implode("\r\n", array_merge($headerLines, [
     'MIME-Version: 1.0',
     'Content-Type: text/plain; charset=UTF-8',
     'Content-Transfer-Encoding: 8bit',
-]);
+]));
 
 // Try with an explicit envelope sender first; some hosts reject -f, so fall back.
 $sent = @mail(LUMORA_TO, $encodedSubject, $body, $headers, '-f' . LUMORA_FROM);

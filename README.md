@@ -26,18 +26,31 @@ Shared files:
 
 The header and footer are repeated in every page. If you change a phone number, email address, menu item or footer link, change it in every `.html` file. A find-and-replace across the folder is the easiest way.
 
+The "Our client onboarding process" section (four steps, `id="onboarding"`) appears on three pages: `index.html`, `services.html` and `behavioral-health.html`. Edit it in all three so they stay identical.
+
+The site calls the free first step a **billing assessment**, not a "billing review". Use the same term in any new copy. Every billing button that leads to the contact form reads **Request your free billing assessment**.
+
+Don't promise that claims will be paid. Describe the work ("followed up until resolved", "corrected where appropriate") rather than the outcome. Section 6 of the terms says payer outcomes can't be guaranteed.
+
+The Dental page has two parts: **01 Dental claims** (Dental Claim Desk, `#claims`) and **02 Dental equipment** (`#equipment`). The Specialties menu and the footer link to both. Equipment buttons read **Request an equipment quote** and open the contact form with "Dental equipment" selected (`contact.html?specialty=dental&service=equipment`). The equipment copy shows no prices, brands or warranty promises: price, delivery, installation, warranty and returns are all "as stated in your written quote". The terms (section 3), the refund policy (section 8) and the shipping policy (section 6) say the same, so keep them in step if the equipment offer changes.
+
 Current contact details used across the site:
 
 - Phone: +1 (251) 278-2550 (`tel:+12512782550`)
-- Email: info@dentalclaimdesk.com
+- Email: info@lumora-healthcare.com
 - Hours: Monday – Saturday, 9:00 a.m. – 10:30 p.m. CT
 - USA: Cypress, TX 77433 · India: Vasai, Maharashtra 401202
 
+Co-founders' direct contacts appear only on `about.html` (team cards) and `contact.html` ("Talk to a co-founder" box), not in the top bar or footer:
+
+- Shubham Ramaiyya: sramaiyya29@gmail.com · +91 84688 47368
+- Rohan Bhatia: bhatiasince042625@gmail.com · +91 73032 63761 · +91 91852 63761
+
 ## Contact form
 
-`contact.php` validates the form and emails it to `info@dentalclaimdesk.com` using PHP's `mail()`. The sender is `no-reply@lumora-healthcare.com`, and Reply-To is set to the visitor's email, so you can reply to them directly. The form has a hidden honeypot field to filter out spam bots.
+`contact.php` validates the form and emails it to `info@lumora-healthcare.com` using PHP's `mail()`. The sender is `no-reply@lumora-healthcare.com`, and Reply-To is set to the visitor's email, so you can reply to them directly. A copy of every message goes to both co-founders' Gmail addresses (`LUMORA_CC`). The form has a hidden honeypot field to filter out spam bots.
 
-To change where messages go, edit the `LUMORA_TO` constant at the top of `contact.php`.
+To change where messages go, edit the `LUMORA_TO` and `LUMORA_CC` constants at the top of `contact.php`. Gmail is strict about mail sent from a website: if copies land in spam or don't arrive, add an SPF record for lumora-healthcare.com that allows your host's mail server (most cPanel hosts can also turn on DKIM under Email Deliverability).
 
 ## Deploying (cPanel or other PHP hosting)
 

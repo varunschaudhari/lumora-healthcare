@@ -28,9 +28,13 @@
     });
   });
   doc.addEventListener('click', function (e) {
+    /* A link inside the menu may jump within the current page (dental.html#equipment),
+       so close the menu and drop focus, or :focus-within would keep it open. */
+    var menuLink = e.target.closest ? e.target.closest('.dropdown a') : null;
     dropdowns.forEach(function (item) {
-      if (!item.contains(e.target)) setDropdown(item, false);
+      if (!item.contains(e.target) || menuLink) setDropdown(item, false);
     });
+    if (menuLink) menuLink.blur();
   });
 
   /* Mobile navigation */
