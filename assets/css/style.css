@@ -331,6 +331,14 @@ a:hover .card-link .icon, .card-link:hover .icon { transform: translateX(3px); }
 .specialty--dental .specialty__label { color: var(--amber-700); }
 .specialty--dental p { color: var(--ink-soft); }
 .specialty--dental .chips li { background: #fff; border: 1px solid #F1D9AE; }
+.specialty--equipment { background: var(--teal-50); border: 1px solid var(--teal-100); }
+.specialty--equipment .icon-badge { background: #fff; }
+.specialty--equipment .specialty__label { color: var(--teal-700); }
+.specialty--equipment p { color: var(--ink-soft); }
+.specialty--equipment .chips li { background: #fff; border: 1px solid var(--teal-100); }
+/* Three specialty cards: smaller headings; on two-column widths the third card spans the row */
+.specialties-grid .specialty h3 { font-size: clamp(1.3rem, 1.15rem + .5vw, 1.55rem); }
+@media (max-width: 980px) and (min-width: 641px) { .specialties-grid > :last-child { grid-column: 1 / -1; } }
 
 /* ---------- Split layout & stats ---------- */
 .split { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(40px, 6vw, 80px); align-items: center; }
