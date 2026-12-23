@@ -231,6 +231,7 @@ a.card:hover { transform: translateY(-3px); box-shadow: var(--shadow); border-co
 .card p { color: var(--ink-soft); font-size: .98rem; }
 .card p:last-child { margin-bottom: 0; }
 .card h3 { margin-bottom: 8px; }
+.card--wide { grid-column: 1 / -1; }
 
 .icon-badge { width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center; background: var(--teal-100); color: var(--teal-700); margin-bottom: 20px; flex: none; }
 .icon-badge--amber { background: var(--amber-100); color: var(--amber-700); }
@@ -336,9 +337,15 @@ a:hover .card-link .icon, .card-link:hover .icon { transform: translateX(3px); }
 .specialty--equipment .specialty__label { color: var(--teal-700); }
 .specialty--equipment p { color: var(--ink-soft); }
 .specialty--equipment .chips li { background: #fff; border: 1px solid var(--teal-100); }
-/* Three specialty cards: smaller headings; on two-column widths the third card spans the row */
-.specialties-grid .specialty h3 { font-size: clamp(1.3rem, 1.15rem + .5vw, 1.55rem); }
-@media (max-width: 980px) and (min-width: 641px) { .specialties-grid > :last-child { grid-column: 1 / -1; } }
+.specialty--cred { background: var(--cream); border: 1px solid var(--line); }
+.specialty--cred .specialty__label { color: var(--teal-700); }
+.specialty--cred p { color: var(--ink-soft); }
+.specialty--cred .chips li { background: #fff; border: 1px solid var(--line); }
+/* Four specialty cards (Home): one row on wide screens, 2 x 2 below 1200px, stacked on phones */
+.specialties-grid .specialty { padding: clamp(26px, 2.4vw, 34px); }
+.specialties-grid .specialty h3 { font-size: clamp(1.2rem, 1.05rem + .4vw, 1.4rem); }
+.specialties-grid .specialty p { font-size: .96rem; }
+@media (max-width: 1200px) and (min-width: 641px) { .specialties-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 /* ---------- Split layout & stats ---------- */
 .split { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(40px, 6vw, 80px); align-items: center; }
