@@ -1,0 +1,58 @@
+# Deploys the public website (the website/ folder only) to the cPanel hosting
+# over secure FTP whenever a push to main changes it. It can also be run by
+# hand from the repository's Actions tab ("Run workflow").
+#
+# Nothing outside website/ is uploaded, so the verification app's code in
+# verification-app/ can never reach the public site.
+#
+# Needs three repository secrets (Settings → Secrets and variables → Actions):
+#   FTP_SERVER    the server name on the host's FTP certificate
+#   FTP_USERNAME  a cPanel FTP account, e.g. deploy@lumora-healthcare.com
+#   FTP_PASSWORD  that account's password
+# The FTP account's directory in cPanel must be lumora-healthcare.com's
+# document root (public_html, or the addon domain's own folder).
+
+name: Deploy website
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "website/**"
+      - ".github/workflows/deploy-website.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-website
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      FTP_SERVER: ${{ secrets.FTP_SERVER }}
+    steps:
+      - name: Skip until the FTP secrets are added
+        if: env.FTP_SERVER == ''
+        run: echo "::notice::FTP secrets are not configured yet, so nothing was deployed."
+
+      - name: Check out the site
+        if: env.FTP_SERVER != ''
+        uses: actions/checkout@v4
+
+      - name: Upload changed website files
+        if: env.FTP_SERVER != ''
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ftps
+          port: 21
+          security: strict
+          local-dir: ./website/
+          server-dir: ./
+          exclude: |
+            **/.git*
+            **/.git*/**
+            README.md

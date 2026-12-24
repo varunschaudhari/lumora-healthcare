@@ -1,3 +1,32 @@
 Thumbs.db
 .DS_Store
 *.log
+
+# Secrets and local settings: never commit these (this repository is public)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+auth.json
+
+# Verification app (Laravel): dependencies, builds and private storage
+verification-app/vendor/
+verification-app/node_modules/
+verification-app/public/build/
+verification-app/public/hot
+verification-app/public/storage
+verification-app/storage/*.key
+verification-app/storage/app/private/
+verification-app/storage/framework/
+verification-app/storage/logs/
+verification-app/bootstrap/cache/*.php
+verification-app/.phpunit.result.cache
+
+# Spreadsheets and PDFs that might hold real patient data must never be committed
+verification-app/imports/
+*.xlsx
+*.xls
+*.csv
+!verification-app/tests/fixtures/**/*.csv
+!verification-app/tests/fixtures/**/*.xlsx
