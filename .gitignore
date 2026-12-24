@@ -10,20 +10,12 @@ Thumbs.db
 *.key
 auth.json
 
-# Verification app (Laravel): dependencies, builds and private storage
-verification-app/vendor/
-verification-app/node_modules/
-verification-app/public/build/
-verification-app/public/hot
-verification-app/public/storage
-verification-app/storage/*.key
-verification-app/storage/app/private/
-verification-app/storage/framework/
-verification-app/storage/logs/
-verification-app/bootstrap/cache/*.php
-verification-app/.phpunit.result.cache
+# The verification app's build output, packages and private storage are
+# ignored by verification-app/.gitignore and the .gitignore files inside its
+# storage folders. Don't ignore those folders here: Laravel needs the empty
+# storage/framework and storage/logs folders to exist in every checkout.
 
-# Spreadsheets and PDFs that might hold real patient data must never be committed
+# Spreadsheets that might hold real patient data must never be committed
 verification-app/imports/
 *.xlsx
 *.xls

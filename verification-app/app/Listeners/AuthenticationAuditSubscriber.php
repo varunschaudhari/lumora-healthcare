@@ -41,7 +41,7 @@ class AuthenticationAuditSubscriber
         if ($request->hasSession()) {
             $request->session()->put(AbsoluteSessionTimeout::SESSION_KEY, now()->getTimestamp());
             // They just typed their password, so MFA setup can start without asking again.
-            $request->session()->passwordConfirmed();
+            $request->session()->put('auth.password_confirmed_at', now()->getTimestamp());
         }
 
         $this->audit->record('auth.login', $event->user, actor: $event->user);

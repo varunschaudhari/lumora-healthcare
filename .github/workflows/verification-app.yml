@@ -55,6 +55,14 @@ jobs:
       - name: Static analysis (Larastan)
         run: vendor/bin/phpstan analyse --memory-limit=1G --no-progress
 
+      # The TypeScript route helpers are generated from Laravel's routes (and
+      # gitignored), so they must exist before the front-end checks.
+      - name: Generate route helpers
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+          php artisan wayfinder:generate --with-form
+
       - name: Front-end lint and format
         run: npm run check
 

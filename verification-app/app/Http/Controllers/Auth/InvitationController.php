@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\AcceptInvitationRequest;
 use App\Models\User;
 use App\Services\Audit\AuditLogger;
+use App\Support\Invitations;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Password;
@@ -27,7 +28,7 @@ class InvitationController extends Controller
         $valid = $user !== null
             && $user->is_active
             && $user->hasPendingInvitation()
-            && Password::broker('invitations')->tokenExists($user, $token);
+            && Invitations::broker()->tokenExists($user, $token);
 
         return Inertia::render('auth/accept-invitation', [
             'valid' => $valid,
@@ -47,7 +48,7 @@ class InvitationController extends Controller
             return $invalid;
         }
 
-        $status = Password::broker('invitations')->reset(
+        $status = Invitations::broker()->reset(
             $request->only('email', 'password', 'password_confirmation', 'token'),
             function (User $user, string $password) use ($audit): void {
                 $user->forceFill([

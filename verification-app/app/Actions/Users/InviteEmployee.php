@@ -6,8 +6,8 @@ use App\Enums\Role;
 use App\Models\User;
 use App\Notifications\EmployeeInvitation;
 use App\Services\Audit\AuditLogger;
+use App\Support\Invitations;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
 
 /**
@@ -58,7 +58,7 @@ final class InviteEmployee
      */
     public function sendInvitation(User $user): void
     {
-        $token = Password::broker('invitations')->createToken($user);
+        $token = Invitations::broker()->createToken($user);
 
         $user->notify(new EmployeeInvitation($token));
     }
