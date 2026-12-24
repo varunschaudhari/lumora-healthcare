@@ -1,0 +1,91 @@
+import { Link, usePage } from '@inertiajs/react';
+import {
+    ClipboardList,
+    FilePlus2,
+    LayoutGrid,
+    LineChart,
+    Search,
+    Settings,
+    Users,
+} from 'lucide-react';
+import AppLogo from '@/components/app-logo';
+import { NavMain } from '@/components/nav-main';
+import { NavUser } from '@/components/nav-user';
+import {
+    Sidebar,
+    SidebarContent,
+    SidebarFooter,
+    SidebarHeader,
+    SidebarMenu,
+    SidebarMenuButton,
+    SidebarMenuItem,
+} from '@/components/ui/sidebar';
+import { dashboard } from '@/routes';
+import { index as employeesIndex } from '@/routes/employees';
+import { index as settingsIndex } from '@/routes/settings';
+import type { NavItem } from '@/types';
+
+export function AppSidebar() {
+    const { auth, session } = usePage().props;
+
+    const items: NavItem[] = [
+        { title: 'Dashboard', href: dashboard(), icon: LayoutGrid },
+        {
+            title: 'New Verification',
+            href: '#',
+            icon: FilePlus2,
+            comingIn: 'Phase 2',
+        },
+        {
+            title: 'All Verifications',
+            href: '#',
+            icon: ClipboardList,
+            comingIn: 'Phase 2',
+        },
+        {
+            title: 'Patient Search',
+            href: '#',
+            icon: Search,
+            comingIn: 'Phase 4',
+        },
+        { title: 'Reports', href: '#', icon: LineChart, comingIn: 'Phase 5' },
+        ...(auth.user.isAdmin
+            ? [
+                  { title: 'Employees', href: employeesIndex(), icon: Users },
+                  { title: 'Settings', href: settingsIndex(), icon: Settings },
+              ]
+            : []),
+    ];
+
+    return (
+        <Sidebar collapsible="icon" variant="sidebar">
+            <SidebarHeader className="py-4">
+                <SidebarMenu>
+                    <SidebarMenuItem>
+                        <SidebarMenuButton
+                            size="lg"
+                            asChild
+                            className="hover:bg-transparent"
+                        >
+                            <Link href={dashboard()} prefetch>
+                                <AppLogo />
+                            </Link>
+                        </SidebarMenuButton>
+                    </SidebarMenuItem>
+                </SidebarMenu>
+            </SidebarHeader>
+
+            <SidebarContent>
+                <NavMain items={items} />
+            </SidebarContent>
+
+            <SidebarFooter>
+                <p className="mx-2 rounded-lg bg-white/5 px-3 py-2 text-xs leading-relaxed text-sidebar-foreground/80 group-data-[collapsible=icon]:hidden">
+                    Session ends after {session.idleMinutes} minutes without
+                    activity.
+                </p>
+                <NavUser />
+            </SidebarFooter>
+        </Sidebar>
+    );
+}

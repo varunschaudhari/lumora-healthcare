@@ -1,0 +1,78 @@
+<?php
+
+use App\Http\Controllers\Account\ProfileController;
+use App\Http\Controllers\Account\SecurityController;
+use App\Http\Controllers\Admin\AuditLogController;
+use App\Http\Controllers\Admin\EmployeeController;
+use App\Http\Controllers\Admin\InsuranceCompanyController;
+use App\Http\Controllers\Admin\PracticeController;
+use App\Http\Controllers\Admin\SecurityPolicyController;
+use App\Http\Controllers\Auth\InvitationController;
+use App\Http\Controllers\Auth\KeepAliveController;
+use App\Http\Controllers\Auth\TwoFactorSetupController;
+use App\Http\Controllers\DashboardController;
+use Illuminate\Auth\Middleware\RequirePassword;
+use Illuminate\Support\Facades\Route;
+
+/*
+| Sign-in, password reset and the two-factor challenge are Fortify's routes.
+| Every app page below needs: signed in (auth), MFA set up (mfa). The web
+| group also signs out deactivated accounts and sessions over 12 hours old.
+*/
+
+Route::redirect('/', '/dashboard')->name('home');
+
+// Invitation links: choose a password for the first time.
+Route::middleware(['guest', 'throttle:10,1'])->group(function () {
+    Route::get('invitation/{token}', [InvitationController::class, 'show'])->name('invitation.show');
+    Route::post('invitation', [InvitationController::class, 'store'])->name('invitation.store');
+});
+
+Route::middleware('auth')->group(function () {
+    Route::get('two-factor/setup', TwoFactorSetupController::class)->name('two-factor.setup');
+    Route::post('session/keep-alive', KeepAliveController::class)->name('session.keep-alive');
+
+    Route::middleware('mfa')->group(function () {
+        Route::get('dashboard', DashboardController::class)->name('dashboard');
+
+        // Your own account.
+        Route::prefix('account')->name('account.')->group(function () {
+            Route::redirect('/', '/account/profile')->name('index');
+            Route::get('profile', [ProfileController::class, 'edit'])->name('profile.edit');
+            Route::patch('profile', [ProfileController::class, 'update'])->name('profile.update');
+            Route::get('security', [SecurityController::class, 'edit'])->middleware(RequirePassword::class)->name('security.edit');
+            Route::put('password', [SecurityController::class, 'update'])->middleware('throttle:6,1')->name('password.update');
+        });
+
+        // Admins only.
+        Route::middleware('can:admin')->group(function () {
+            Route::get('employees', [EmployeeController::class, 'index'])->name('employees.index');
+            Route::post('employees', [EmployeeController::class, 'store'])->name('employees.store');
+            Route::get('employees/{user}/edit', [EmployeeController::class, 'edit'])->name('employees.edit');
+            Route::put('employees/{user}', [EmployeeController::class, 'update'])->name('employees.update');
+            Route::post('employees/{user}/deactivate', [EmployeeController::class, 'deactivate'])->name('employees.deactivate');
+            Route::post('employees/{user}/reactivate', [EmployeeController::class, 'reactivate'])->name('employees.reactivate');
+            Route::post('employees/{user}/reset-mfa', [EmployeeController::class, 'resetMfa'])->name('employees.reset-mfa');
+            Route::post('employees/{user}/resend-invitation', [EmployeeController::class, 'resendInvitation'])->name('employees.resend-invitation');
+
+            Route::prefix('settings')->name('settings.')->group(function () {
+                Route::redirect('/', '/settings/practices')->name('index');
+
+                Route::resource('practices', PracticeController::class)
+                    ->except(['show', 'destroy'])
+                    ->parameters(['practices' => 'client']);
+                Route::post('practices/{client}/deactivate', [PracticeController::class, 'deactivate'])->name('practices.deactivate');
+                Route::post('practices/{client}/reactivate', [PracticeController::class, 'reactivate'])->name('practices.reactivate');
+
+                Route::resource('insurance-companies', InsuranceCompanyController::class)
+                    ->except(['show', 'destroy'])
+                    ->parameters(['insurance-companies' => 'insuranceCompany']);
+                Route::post('insurance-companies/{insuranceCompany}/deactivate', [InsuranceCompanyController::class, 'deactivate'])->name('insurance-companies.deactivate');
+                Route::post('insurance-companies/{insuranceCompany}/reactivate', [InsuranceCompanyController::class, 'reactivate'])->name('insurance-companies.reactivate');
+
+                Route::get('security', SecurityPolicyController::class)->name('security');
+                Route::get('audit-log', AuditLogController::class)->name('audit-log');
+            });
+        });
+    });
+});

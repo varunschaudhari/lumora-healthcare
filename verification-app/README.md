@@ -2,22 +2,22 @@
 
 A secure web application for Lumora Healthcare LLP that replaces the Google Sheets used for dental insurance verification. It keeps every verification in one place, separated by dental practice, with short and full forms, PDFs, universal search, dashboards and employee productivity reports.
 
-**Status: design review (first deliverable).** No application code has been written yet. Implementation starts with Phase 1 once this design is approved.
+**Status: Phase 1 built and tested locally** (sign-in with mandatory MFA, practice-level access, staff and practice management, insurance companies, audit log). The staging deploy waits for the host details in [open question 1](docs/08-open-questions.md). Phase 2 (the verification forms) starts after Lumora reviews Phase 1. See the [implementation plan](docs/07-implementation-plan.md#phase-1-project-setup-sign-in-database-layout-practices-and-employees).
 
 This folder is part of the `lumora-healthcare` repository, next to the public website in [`../website/`](../website/README.md). Nothing in this folder is ever uploaded to the website. **The repository is public**, so never commit secrets, `.env` files or any real patient data.
 
 ## Design documents
 
-| # | Document | What it covers |
-|---|----------|----------------|
-| 1 | [Architecture](docs/01-architecture.md) | Technology stack, hosting, how requests, PDFs and imports flow, environments, deployment, and security and HIPAA |
-| 2 | [Database schema](docs/02-database-schema.md) | Tables, relationships, indexes, per-practice data separation and encrypted fields |
-| 3 | [Folder structure](docs/03-folder-structure.md) | How the code base is organised |
-| 4 | [Sign-in and permissions](docs/04-auth-and-permissions.md) | Login, MFA, sessions, roles, practice assignments and the audit log |
-| 5 | [Dashboard and reports](docs/05-dashboard-and-reports.md) | Every metric's definition, filters, charts and the queries behind them |
-| 6 | [Wireframes](docs/06-wireframes.md) | Screen-by-screen notes for the clickable mockup |
-| 7 | [Implementation plan](docs/07-implementation-plan.md) | The seven phases, their tasks and the tests each phase must pass |
-| 8 | [Open questions](docs/08-open-questions.md) | Decisions needed from Lumora before or during Phase 1 |
+| #   | Document                                                   | What it covers                                                                                                   |
+| --- | ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| 1   | [Architecture](docs/01-architecture.md)                    | Technology stack, hosting, how requests, PDFs and imports flow, environments, deployment, and security and HIPAA |
+| 2   | [Database schema](docs/02-database-schema.md)              | Tables, relationships, indexes, per-practice data separation and encrypted fields                                |
+| 3   | [Folder structure](docs/03-folder-structure.md)            | How the code base is organised                                                                                   |
+| 4   | [Sign-in and permissions](docs/04-auth-and-permissions.md) | Login, MFA, sessions, roles, practice assignments and the audit log                                              |
+| 5   | [Dashboard and reports](docs/05-dashboard-and-reports.md)  | Every metric's definition, filters, charts and the queries behind them                                           |
+| 6   | [Wireframes](docs/06-wireframes.md)                        | Screen-by-screen notes for the clickable mockup                                                                  |
+| 7   | [Implementation plan](docs/07-implementation-plan.md)      | The seven phases, their tasks and the tests each phase must pass                                                 |
+| 8   | [Open questions](docs/08-open-questions.md)                | Decisions needed from Lumora before or during Phase 1                                                            |
 
 **Clickable mockup** of all main screens, with fake sample data: <https://claude.ai/artifact/3voDCc6GiXGQC8KGRBy4n3>
 
@@ -28,9 +28,42 @@ This folder is part of the `lumora-healthcare` repository, next to the public we
 - **Sign-in:** email and password plus an authenticator-app code (MFA) for everyone, with a 15-minute idle timeout.
 - **Go-live blocker:** real patient information must not be stored until the hosting provider (and any backup provider) has signed a HIPAA Business Associate Agreement. Shared cPanel hosting usually can't meet this. See [Architecture § 9](docs/01-architecture.md#9-hipaa-and-the-hosting-go-live-blocker).
 
+## Running it locally
+
+Only [Docker Desktop](https://www.docker.com/products/docker-desktop/) is needed. PHP, Composer, Node.js and the database all run in containers, and the PHP and JavaScript packages are kept in Docker volumes, not in this folder.
+
+```sh
+cd verification-app
+cp .env.example .env
+docker compose build
+docker compose run --rm app composer install
+docker compose run --rm app npm ci
+docker compose run --rm app php artisan key:generate
+docker compose up -d                                   # app, MariaDB, Mailpit
+docker compose exec app php artisan migrate --seed     # tables + fake demo data
+docker compose exec app npm run build                  # front-end assets
+```
+
+- **The app:** <http://localhost:8088>
+- **Emails it sends (invitations, password resets):** <http://localhost:8025> (Mailpit)
+- **Demo accounts:** `demo.admin@example.com` (admin), and `a.patel@example.com`, `j.moreno@example.com`, `s.iyer@example.com` (employees), all with the password `demo-password-123`. At first sign-in each one sets up an authenticator app.
+- **Live front-end reloading while editing:** `docker compose --profile frontend up -d vite`
+
+### Checks
+
+```sh
+docker compose exec app php artisan test           # 74 tests, on the MariaDB test database
+docker compose exec app vendor/bin/pint --test     # PHP code style
+docker compose exec app vendor/bin/phpstan analyse --memory-limit=1G
+docker compose exec app npm run check              # front-end lint and formatting
+docker compose exec app npm run types:check        # TypeScript
+```
+
+The same checks, and the tests on both MariaDB 10.11 and MySQL 8.4, run on GitHub for every push that changes this folder ([workflow](../.github/workflows/verification-app.yml)).
+
 ## Rules for everyone working on this project
 
-1. Never use real patient information in development, testing, screenshots or demos. Use the factories' fake data only.
+1. Never use real patient information in development, testing, screenshots or demos. Use the factories' and seeders' fake data only: demo practices end in "(Demo)" and demo emails use example.com.
 2. Build one phase at a time, and don't start the next phase until the current one passes its tests.
 3. Ask for approval before any major architecture change.
 4. Dashboard numbers always come from the database. Never hard-code them.

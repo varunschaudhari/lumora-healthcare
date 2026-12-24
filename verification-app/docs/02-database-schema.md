@@ -41,6 +41,7 @@ erDiagram
 ```
 
 How this maps to the entities suggested in the plan:
+
 - **ShortVerificationDetails:** every short-form field is also on the full form, so the short-form fields live in `verification_records` itself. A separate table would only duplicate them. The full form adds `verification_full_details` plus the three child tables.
 - **VerificationDocuments:** this holds files attached to a verification, such as a payer-portal screenshot. Generated PDFs have their own `pdf_versions` table.
 
@@ -52,29 +53,29 @@ How this maps to the entities suggested in the plan:
 
 **`users`**
 
-| Column | Type | Notes |
-|---|---|---|
-| id | ULID | |
-| name | varchar(120) | |
-| email | varchar(190) unique | Sign-in name |
-| password | varchar(255) | bcrypt or argon2id hash |
-| role_id | tinyint FK → roles | |
-| is_active | bool | false = cannot sign in |
-| two_factor_secret | text, encrypted | Fortify |
-| two_factor_recovery_codes | text, encrypted | Fortify |
-| two_factor_confirmed_at | timestamp null | MFA is required before any page loads |
-| password_changed_at, last_login_at, last_login_ip | | |
-| invited_by, deactivated_at, deactivated_by | | |
-| created_at, updated_at | | |
+| Column                                            | Type                | Notes                                 |
+| ------------------------------------------------- | ------------------- | ------------------------------------- |
+| id                                                | ULID                |                                       |
+| name                                              | varchar(120)        |                                       |
+| email                                             | varchar(190) unique | Sign-in name                          |
+| password                                          | varchar(255)        | bcrypt or argon2id hash               |
+| role_id                                           | tinyint FK → roles  |                                       |
+| is_active                                         | bool                | false = cannot sign in                |
+| two_factor_secret                                 | text, encrypted     | Fortify                               |
+| two_factor_recovery_codes                         | text, encrypted     | Fortify                               |
+| two_factor_confirmed_at                           | timestamp null      | MFA is required before any page loads |
+| password_changed_at, last_login_at, last_login_ip |                     |                                       |
+| invited_by, deactivated_at, deactivated_by        |                     |                                       |
+| created_at, updated_at                            |                     |                                       |
 
 **`client_user`** (the employee ↔ practice assignment)
 
-| Column | Type | Notes |
-|---|---|---|
-| client_id | FK → clients | PK part |
-| user_id | FK → users | PK part |
-| can_edit_completed | bool, default false | May change a verification after it is Completed |
-| assigned_by, assigned_at | | |
+| Column                   | Type                | Notes                                           |
+| ------------------------ | ------------------- | ----------------------------------------------- |
+| client_id                | FK → clients        | PK part                                         |
+| user_id                  | FK → users          | PK part                                         |
+| can_edit_completed       | bool, default false | May change a verification after it is Completed |
+| assigned_by, assigned_at |                     |                                                 |
 
 Admins don't need rows here: they see all practices.
 
@@ -84,15 +85,15 @@ Admins don't need rows here: they see all practices.
 
 **`patients`**
 
-| Column | Type | Notes |
-|---|---|---|
-| id | ULID | |
-| client_id | FK → clients | |
-| practice_patient_id | varchar(50) null | The practice's own patient or chart number. Unique per practice when present. |
-| first_name, last_name | varchar(80) | Plain text so they can be searched by prefix; see § 5 |
-| dob_enc | text | Encrypted date of birth |
-| dob_bidx | char(64) | Keyed hash for exact search |
-| created_by, timestamps | | |
+| Column                 | Type             | Notes                                                                         |
+| ---------------------- | ---------------- | ----------------------------------------------------------------------------- |
+| id                     | ULID             |                                                                               |
+| client_id              | FK → clients     |                                                                               |
+| practice_patient_id    | varchar(50) null | The practice's own patient or chart number. Unique per practice when present. |
+| first_name, last_name  | varchar(80)      | Plain text so they can be searched by prefix; see § 5                         |
+| dob_enc                | text             | Encrypted date of birth                                                       |
+| dob_bidx               | char(64)         | Keyed hash for exact search                                                   |
+| created_by, timestamps |                  |                                                                               |
 
 Indexes: unique `(client_id, practice_patient_id)`, `(client_id, last_name, first_name)`, `(client_id, dob_bidx)`, unique `(client_id, id)`.
 
@@ -108,24 +109,26 @@ Patients are **never merged automatically**. When a new verification or import r
 
 **`verification_records`**: one row per verification, never overwritten by a later verification.
 
-| Group | Columns |
-|---|---|
-| Identity | `id` (ULID), `record_number` (unique, `VER-YYYY-NNNNNN`), `client_id`, `form_type` (`short` \| `full`) |
-| Patient | `patient_id`, `subscriber_id`, `relationship_to_subscriber` (`self` \| `spouse` \| `child` \| `other`), `date_of_service` |
-| Insurance | `insurance_company_id`, `plan_name`, `member_id_enc`, `member_id_bidx`, `group_name`, `group_number`, `payer_id` |
-| Eligibility | `verification_date`, `eligibility_status` (`active` \| `inactive` \| `terminated` \| `not_yet_effective` \| `unknown`, null while a draft), `effective_date`, `termination_date`, `individual_deductible`, `remaining_individual_deductible`, `annual_maximum`, `remaining_annual_maximum` |
-| Outcome | `status` (`draft` \| `pending` \| `completed` \| `failed`), `failure_reason` (`payer_unavailable` \| `patient_not_found` \| `member_id_mismatch` \| `policy_terminated` \| `eligibility_not_found` \| `other`, required when failed), `failure_comment`, `completed_at` |
-| Call notes | `reference_number`, `rep_name`, `call_reference_number`, `remarks` (text) |
-| People | `verified_by` (the employee, set from the sign-in), `created_by`, `updated_by` |
-| Housekeeping | `lock_version` (optimistic locking, stops two people overwriting each other), `source` (`manual` \| `import`), `import_id` null, timestamps |
+| Group        | Columns                                                                                                                                                                                                                                                                                    |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Identity     | `id` (ULID), `record_number` (unique, `VER-YYYY-NNNNNN`), `client_id`, `form_type` (`short` \| `full`)                                                                                                                                                                                     |
+| Patient      | `patient_id`, `subscriber_id`, `relationship_to_subscriber` (`self` \| `spouse` \| `child` \| `other`), `date_of_service`                                                                                                                                                                  |
+| Insurance    | `insurance_company_id`, `plan_name`, `member_id_enc`, `member_id_bidx`, `group_name`, `group_number`, `payer_id`                                                                                                                                                                           |
+| Eligibility  | `verification_date`, `eligibility_status` (`active` \| `inactive` \| `terminated` \| `not_yet_effective` \| `unknown`, null while a draft), `effective_date`, `termination_date`, `individual_deductible`, `remaining_individual_deductible`, `annual_maximum`, `remaining_annual_maximum` |
+| Outcome      | `status` (`draft` \| `pending` \| `completed` \| `failed`), `failure_reason` (`payer_unavailable` \| `patient_not_found` \| `member_id_mismatch` \| `policy_terminated` \| `eligibility_not_found` \| `other`, required when failed), `failure_comment`, `completed_at`                    |
+| Call notes   | `reference_number`, `rep_name`, `call_reference_number`, `remarks` (text)                                                                                                                                                                                                                  |
+| People       | `verified_by` (the employee, set from the sign-in), `created_by`, `updated_by`                                                                                                                                                                                                             |
+| Housekeeping | `lock_version` (optimistic locking, stops two people overwriting each other), `source` (`manual` \| `import`), `import_id` null, timestamps                                                                                                                                                |
 
 Two separate things are tracked:
+
 - **`status`** is how the verification went.
 - **`eligibility_status`** is what the payer said about coverage.
 
-A patient found to be terminated is a *Completed* verification with eligibility *Terminated*. See open question 5 about the "Policy terminated" failure reason.
+A patient found to be terminated is a _Completed_ verification with eligibility _Terminated_. See open question 5 about the "Policy terminated" failure reason.
 
 Indexes:
+
 - `(client_id, verification_date)`
 - `(client_id, status, verification_date)`
 - `(client_id, patient_id, verification_date)`
@@ -137,6 +140,7 @@ Indexes:
 - unique `(client_id, id)`
 
 Check constraints:
+
 - `failure_reason` is required when `status = 'failed'`
 - `termination_date >= effective_date`
 - amounts are 0 or more
@@ -165,17 +169,17 @@ Check constraints:
 
 **`audit_logs`** (append-only: the app never updates or deletes rows):
 
-| Column | Notes |
-|---|---|
-| id | bigint auto-increment |
-| occurred_at | UTC |
-| user_id | null for failed sign-ins with an unknown email |
-| client_id | null for actions not tied to a practice |
-| action | e.g. `auth.login`, `auth.login_failed`, `auth.mfa_reset`, `verification.viewed`, `verification.created`, `verification.updated`, `verification.status_changed`, `pdf.generated`, `pdf.downloaded`, `export.csv`, `import.completed`, `user.assigned`, `user.deactivated` |
-| subject_type, subject_id | the record acted on |
-| changes_enc | encrypted JSON of changed fields, old → new |
-| meta | JSON without PHI, e.g. the PDF version number |
-| ip_address, user_agent | |
+| Column                   | Notes                                                                                                                                                                                                                                                                    |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| id                       | bigint auto-increment                                                                                                                                                                                                                                                    |
+| occurred_at              | UTC                                                                                                                                                                                                                                                                      |
+| user_id                  | null for failed sign-ins with an unknown email                                                                                                                                                                                                                           |
+| client_id                | null for actions not tied to a practice                                                                                                                                                                                                                                  |
+| action                   | e.g. `auth.login`, `auth.login_failed`, `auth.mfa_reset`, `verification.viewed`, `verification.created`, `verification.updated`, `verification.status_changed`, `pdf.generated`, `pdf.downloaded`, `export.csv`, `import.completed`, `user.assigned`, `user.deactivated` |
+| subject_type, subject_id | the record acted on                                                                                                                                                                                                                                                      |
+| changes_enc              | encrypted JSON of changed fields, old → new                                                                                                                                                                                                                              |
+| meta                     | JSON without PHI, e.g. the PDF version number                                                                                                                                                                                                                            |
+| ip_address, user_agent   |                                                                                                                                                                                                                                                                          |
 
 Indexes: `(client_id, occurred_at)`, `(subject_type, subject_id)`, `(user_id, occurred_at)`, `(action, occurred_at)`.
 
@@ -193,14 +197,14 @@ Three layers, so a bug in one is caught by another:
 
 ## 5. Encrypted fields and search
 
-| Data | Stored as | Searchable how |
-|---|---|---|
-| Date of birth (patient, subscriber) | Encrypted + keyed hash | Exact date |
-| Member ID | Encrypted + keyed hash (normalised: upper case, no spaces or dashes) | Exact |
-| Two-factor secret and recovery codes | Encrypted | Not searched |
-| Audit-log changes, import raw rows, PDF data snapshots | Encrypted | Not searched |
-| Patient and subscriber names | Plain text | Prefix of first or last name |
-| Patient ID, group name or number, payer, record number, dates of service and verification | Plain text | Exact or prefix |
+| Data                                                                                      | Stored as                                                            | Searchable how               |
+| ----------------------------------------------------------------------------------------- | -------------------------------------------------------------------- | ---------------------------- |
+| Date of birth (patient, subscriber)                                                       | Encrypted + keyed hash                                               | Exact date                   |
+| Member ID                                                                                 | Encrypted + keyed hash (normalised: upper case, no spaces or dashes) | Exact                        |
+| Two-factor secret and recovery codes                                                      | Encrypted                                                            | Not searched                 |
+| Audit-log changes, import raw rows, PDF data snapshots                                    | Encrypted                                                            | Not searched                 |
+| Patient and subscriber names                                                              | Plain text                                                           | Prefix of first or last name |
+| Patient ID, group name or number, payer, record number, dates of service and verification | Plain text                                                           | Exact or prefix              |
 
 - Encryption uses Laravel's encrypter: AES-256 with `APP_KEY`, rotated through `APP_PREVIOUS_KEYS`.
 - The keyed hashes use a separate secret, `BLIND_INDEX_KEY`, so the hash can't be reversed without it.

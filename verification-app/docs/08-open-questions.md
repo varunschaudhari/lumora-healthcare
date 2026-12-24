@@ -5,26 +5,26 @@ Answers to questions 1 to 4 are needed before Phase 1 starts. The others can be 
 ## Hosting and setup
 
 1. **Host details (Phase 1).** Please check in cPanel, or ask the host:
-   - the PHP versions offered (8.3 or newer is needed)
-   - MySQL or MariaDB, and which version
-   - whether SSH or the cPanel Terminal is available
-   - whether cron jobs are allowed
-   - the disk space, `memory_limit` and maximum upload size
-   - whether the host will sign a HIPAA BAA, which most shared hosts won't
+    - the PHP versions offered (8.3 or newer is needed)
+    - MySQL or MariaDB, and which version
+    - whether SSH or the cPanel Terminal is available
+    - whether cron jobs are allowed
+    - the disk space, `memory_limit` and maximum upload size
+    - whether the host will sign a HIPAA BAA, which most shared hosts won't
 2. **App address (Phase 1).** Is `verify.lumora-healthcare.com` fine, with `verify-staging.lumora-healthcare.com` for testing?
 3. **Record number format (Phase 1).** `VER-2026-001234` (one sequence for all practices, restarting each year), or a per-practice prefix such as `NS-2026-0001`?
 4. **Size (Phase 1).** Roughly how many employees, practices and verifications a month? The design assumes about 10 employees, 10 practices and 1,500 verifications a month.
 
 ## Forms and rules
 
-5. **"Policy terminated" (Phase 2).** The plan lists it as a *failure* reason, but it also says eligibility and verification outcome must be tracked separately. If the payer confirms the policy is terminated, is that a **Completed** verification with eligibility **Terminated**? Or should it stay a failure reason, for cases where the call couldn't confirm anything?
+5. **"Policy terminated" (Phase 2).** The plan lists it as a _failure_ reason, but it also says eligibility and verification outcome must be tracked separately. If the payer confirms the policy is terminated, is that a **Completed** verification with eligibility **Terminated**? Or should it stay a failure reason, for cases where the call couldn't confirm anything?
 6. **Eligibility status values (Phase 2).** Is the list Active, Inactive, Terminated, Not yet effective and Unknown right? Anything to add?
 7. **Patient name (Phase 2).** The mockup splits it into first and last name, which makes search and duplicate checks reliable. Is that fine for your team?
 8. **Editing completed records (Phase 2).** Should a change to a Completed record require a short reason? The reason would be stored in the audit log.
 
 ## Reports
 
-9. **Which date counts (Phase 5).** Should dashboard periods use the *verification date* (the day the check was done, as designed), or the date the record was saved?
+9. **Which date counts (Phase 5).** Should dashboard periods use the _verification date_ (the day the check was done, as designed), or the date the record was saved?
 10. **Timezone (Phase 5).** Should reports use US Central time (Lumora's published hours), or India time for the Vasai team?
 11. **CSV export (Phase 5).** Should employees be able to export CSV files of their own practices' records, or admins only (as designed)?
 

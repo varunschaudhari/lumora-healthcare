@@ -1,0 +1,67 @@
+# Local development for the verification app. Only Docker Desktop is needed.
+#
+#   docker compose up -d                 start the app, database and mail catcher
+#   docker compose exec app php artisan …  run artisan, composer, npm, tests
+#   http://localhost:8088                the app
+#   http://localhost:8025                mail sent by the app (Mailpit)
+#
+# vendor/ and node_modules/ live in Docker volumes, not in the Windows folder:
+# installs and test runs are much faster, and they don't use space on C:.
+# All data here is fake. Never load real patient information locally.
+name: lumora-verify
+
+services:
+    app:
+        build: ./docker/php
+        image: lumora-verify-php:dev
+        working_dir: /app
+        command: php artisan serve --host=0.0.0.0 --port=8000
+        ports:
+            - '8088:8000'
+        volumes:
+            - .:/app
+            - vendor:/app/vendor
+            - node_modules:/app/node_modules
+        depends_on:
+            db:
+                condition: service_healthy
+
+    vite:
+        image: lumora-verify-php:dev
+        working_dir: /app
+        command: npm run dev -- --host 0.0.0.0
+        profiles: ['frontend']
+        ports:
+            - '5173:5173'
+        volumes:
+            - .:/app
+            - vendor:/app/vendor
+            - node_modules:/app/node_modules
+
+    db:
+        # MariaDB 10.11 is the closest match to typical cPanel hosting.
+        # CI also runs the tests on MySQL 8.4.
+        image: mariadb:10.11
+        environment:
+            MARIADB_DATABASE: verification
+            MARIADB_USER: verification
+            MARIADB_PASSWORD: local-dev-only
+            MARIADB_ROOT_PASSWORD: local-root-only
+        volumes:
+            - dbdata:/var/lib/mysql
+            - ./docker/db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+        healthcheck:
+            test: ['CMD', 'healthcheck.sh', '--connect', '--innodb_initialized']
+            interval: 5s
+            timeout: 5s
+            retries: 30
+
+    mailpit:
+        image: axllent/mailpit:latest
+        ports:
+            - '8025:8025'
+
+volumes:
+    vendor:
+    node_modules:
+    dbdata:

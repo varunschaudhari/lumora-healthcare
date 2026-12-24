@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="Lumora Healthcare">
+  <rect width="48" height="48" rx="14" fill="#0C3B3D"/>
+  <path d="M15 31a9 9 0 0 1 18 0z" fill="#F0A63A"/>
+  <g fill="none" stroke="#F7C97E" stroke-width="2.6" stroke-linecap="round">
+    <path d="M24 14v4"/>
+    <path d="M12 19l2.8 2.8"/>
+    <path d="M36 19l-2.8 2.8"/>
+  </g>
+  <path d="M11 31h26" fill="none" stroke="#FBF8F2" stroke-width="2.6" stroke-linecap="round"/>
+  <path d="M17 36h14" fill="none" stroke="#FBF8F2" stroke-opacity=".45" stroke-width="2.6" stroke-linecap="round"/>
+</svg>

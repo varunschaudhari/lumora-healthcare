@@ -69,7 +69,7 @@ lumora-healthcare/                  # the repository (the website lives in websi
     │   └── Unit/                       # Enums, blind index, metric formulas, mapping suggestions
     │   (workflows live at the repository root: .github/workflows/app-ci.yml and deploy-app.yml,
     │    triggered only by changes under verification-app/)
-    ├── docker-compose.yml              # Laravel Sail: PHP 8.3, MySQL 8, Mailpit
+    ├── docker-compose.yml              # PHP 8.3 + Node 22, MariaDB 10.11, Mailpit
     ├── .env.example                    # Every setting, with no secret values
     └── README.md
 ```

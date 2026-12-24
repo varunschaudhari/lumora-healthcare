@@ -24,33 +24,33 @@ flowchart LR
 
 The original plan recommended Next.js, PostgreSQL and Prisma. Lumora's hosting is shared cPanel, and on 24 December 2026 Lumora chose to build for it.
 
-| Need | Next.js + PostgreSQL on shared cPanel | Laravel + MySQL on shared cPanel |
-|---|---|---|
-| Runs on the hosting | Needs a long-running Node.js process. Most shared cPanel plans either don't offer one or limit it heavily. | PHP runs on every cPanel plan. |
-| Database | PostgreSQL is often missing on shared cPanel. | MySQL or MariaDB is always available. |
-| Background jobs | Needs a process manager. | Works with cPanel cron. |
-| Front end the plan asked for | React, TypeScript, Tailwind, shadcn/ui | **The same:** Laravel's React starter kit uses React, TypeScript, Tailwind and shadcn/ui through Inertia. |
-| Moving to a HIPAA host later | Possible | Possible, with no code changes: any PHP host or container platform runs it. |
+| Need                         | Next.js + PostgreSQL on shared cPanel                                                                      | Laravel + MySQL on shared cPanel                                                                          |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| Runs on the hosting          | Needs a long-running Node.js process. Most shared cPanel plans either don't offer one or limit it heavily. | PHP runs on every cPanel plan.                                                                            |
+| Database                     | PostgreSQL is often missing on shared cPanel.                                                              | MySQL or MariaDB is always available.                                                                     |
+| Background jobs              | Needs a process manager.                                                                                   | Works with cPanel cron.                                                                                   |
+| Front end the plan asked for | React, TypeScript, Tailwind, shadcn/ui                                                                     | **The same:** Laravel's React starter kit uses React, TypeScript, Tailwind and shadcn/ui through Inertia. |
+| Moving to a HIPAA host later | Possible                                                                                                   | Possible, with no code changes: any PHP host or container platform runs it.                               |
 
 What we keep from the plan: React, TypeScript, Tailwind and shadcn/ui on the front end, server-side validation, a normalised relational schema, role-based access and practice-level data separation. What changes: PHP/Laravel on the server instead of Next.js, MySQL instead of PostgreSQL, and Laravel's migrations and Eloquent ORM instead of Prisma.
 
 ## 3. Technology stack
 
-| Layer | Choice | Notes |
-|---|---|---|
-| Language and framework | PHP 8.3+, Laravel (latest stable major at project start) | Requires the host's MultiPHP manager to offer PHP 8.3 or newer |
-| Front end | Inertia + React + TypeScript, Tailwind CSS, shadcn/ui | Built into static files at deploy time, so the server never needs Node.js |
-| Charts | Recharts | Dashboard and report charts |
-| Database | MySQL 8.0+ or MariaDB 10.6+ (InnoDB, utf8mb4) | Whichever the host offers. The schema avoids features only one of them has. |
-| ORM and migrations | Eloquent, Laravel migrations | Every schema change is a versioned migration |
-| Validation | Laravel Form Requests on the server; the same rules shown in the form | Never trust the browser |
-| Sign-in and MFA | Laravel Fortify: login, password reset, TOTP two-factor with recovery codes | See [Sign-in and permissions](04-auth-and-permissions.md) |
-| Permissions | Laravel policies and gates, plus a practice-access scope on every query | |
-| PDF | mPDF (pure PHP) | US Letter, running headers and footers, "Page X of Y". Needs no browser or system binaries, so it works on shared hosting. |
-| Spreadsheet import | OpenSpout (streams .xlsx and .csv) | Reads large files row by row within shared-hosting memory limits |
-| Queue and scheduler | Laravel database queue, run from cPanel cron | No Redis needed |
-| Tests | Pest (PHPUnit), Laravel feature tests, a PDF text parser for PDF checks | Run in Docker and in GitHub Actions |
-| Local development | Docker (Laravel Sail: PHP, MySQL, Mailpit, Node for Vite) | Nothing to install on the laptop except Docker |
+| Layer                  | Choice                                                                                                                                                                       | Notes                                                                                                                      |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Language and framework | PHP 8.3+, Laravel 13 (13.49 at Phase 1)                                                                                                                                      | Requires the host's MultiPHP manager to offer PHP 8.3 or newer                                                             |
+| Front end              | Inertia + React + TypeScript, Tailwind CSS, shadcn/ui                                                                                                                        | Built into static files at deploy time, so the server never needs Node.js                                                  |
+| Charts                 | Recharts                                                                                                                                                                     | Dashboard and report charts                                                                                                |
+| Database               | MySQL 8.0+ or MariaDB 10.6+ (InnoDB, utf8mb4)                                                                                                                                | Whichever the host offers. The schema avoids features only one of them has.                                                |
+| ORM and migrations     | Eloquent, Laravel migrations                                                                                                                                                 | Every schema change is a versioned migration                                                                               |
+| Validation             | Laravel Form Requests on the server; the same rules shown in the form                                                                                                        | Never trust the browser                                                                                                    |
+| Sign-in and MFA        | Laravel Fortify: login, password reset, TOTP two-factor with recovery codes. Its sign-up, email verification and passkey features are switched off, and so is "remember me". | See [Sign-in and permissions](04-auth-and-permissions.md)                                                                  |
+| Permissions            | Laravel policies and gates, plus a practice-access scope on every query                                                                                                      |                                                                                                                            |
+| PDF                    | mPDF (pure PHP)                                                                                                                                                              | US Letter, running headers and footers, "Page X of Y". Needs no browser or system binaries, so it works on shared hosting. |
+| Spreadsheet import     | OpenSpout (streams .xlsx and .csv)                                                                                                                                           | Reads large files row by row within shared-hosting memory limits                                                           |
+| Queue and scheduler    | Laravel database queue, run from cPanel cron                                                                                                                                 | No Redis needed                                                                                                            |
+| Tests                  | PHPUnit with Laravel feature tests on a real MariaDB/MySQL test database; a PDF text parser for the Phase 3 PDF checks                                                       | Run in Docker and in GitHub Actions                                                                                        |
+| Local development      | Docker Compose: a PHP 8.3 + Node 22 container, MariaDB 10.11 and Mailpit (see the README)                                                                                    | Nothing to install on the laptop except Docker                                                                             |
 
 ## 4. Hosting layout on cPanel
 
@@ -59,12 +59,12 @@ What we keep from the plan: React, TypeScript, Tailwind and shadcn/ui on the fro
 - **Secrets:** only in `.env` on the server, readable by the account alone (permissions `600`). Never in the repository, the built JavaScript or a log.
 - **HTTPS:** cPanel AutoSSL certificate. The app forces HTTPS and sends HSTS, so a browser never falls back to plain HTTP.
 - **Host requirements to confirm** (see [Open questions](08-open-questions.md)):
-  - PHP 8.3+ with the `pdo_mysql`, `mbstring`, `openssl`, `intl`, `gd`, `zip`, `fileinfo`, `xml`, `bcmath` and `sodium` extensions
-  - cron jobs
-  - SSH or cPanel Terminal access, which the deploy needs for migrations
-  - about 2 GB of disk to start
-  - `memory_limit` of 256 MB or more
-  - an upload limit of 20 MB or more
+    - PHP 8.3+ with the `pdo_mysql`, `mbstring`, `openssl`, `intl`, `gd`, `zip`, `fileinfo`, `xml`, `bcmath` and `sodium` extensions
+    - cron jobs
+    - SSH or cPanel Terminal access, which the deploy needs for migrations
+    - about 2 GB of disk to start
+    - `memory_limit` of 256 MB or more
+    - an upload limit of 20 MB or more
 
 ## 5. How a request is handled
 
@@ -76,6 +76,7 @@ What we keep from the plan: React, TypeScript, Tailwind and shadcn/ui on the fro
 6. Inertia returns the React page with only the data that page needs.
 
 Practice data is protected twice:
+
 - **In code:** a global scope applies on every practice-owned model, and tests prove that one practice's records never appear for another.
 - **In the database:** composite foreign keys, `(client_id, patient_id)` → `patients(client_id, id)`, make it impossible to attach one practice's patient to another practice's verification. See the [schema](02-database-schema.md#4-practice-level-data-separation).
 
@@ -83,9 +84,9 @@ Practice data is protected twice:
 
 1. A user clicks **Preview PDF** or **Download**. The app reloads the verification from the database; nothing is taken from the open form.
 2. A Blade template for the short or full form is rendered to HTML, and mPDF turns it into a US Letter PDF. The PDF has:
-   - a Lumora header and the practice name
-   - the record number, status and version
-   - "Page X of Y" in the footer
+    - a Lumora header and the practice name
+    - the record number, status and version
+    - "Page X of Y" in the footer
 3. If the record hasn't changed since the last PDF, that PDF is served again. If it has changed, a new version is stored: version number, hash, who made it, and a snapshot of the record data used. Older versions stay downloadable.
 4. **Print** opens the PDF in the browser's viewer, which prints it as generated.
 5. In development and staging every PDF is stamped "SAMPLE DATA".
@@ -103,6 +104,7 @@ Tests extract the text of each generated PDF and compare it field by field with 
 ## 8. Background work on shared hosting
 
 cPanel cron runs `php artisan schedule:run` every minute. The scheduler then:
+
 - processes queued jobs for up to 50 seconds (`queue:work --stop-when-empty --max-time=50`), which covers imports and large exports
 - deletes expired sessions, old temporary uploads, and the raw data kept from finished imports after 30 days
 - runs the nightly backup job (see § 13)
@@ -116,27 +118,28 @@ The app will hold protected health information (PHI): patient names, dates of bi
 - **Standard shared cPanel hosting usually can't sign a BAA.** The server is shared with other customers, and the host controls patching, disk encryption and access logs. Building and demonstrating the app there with fake data is fine. **Loading real patient data is not, until a BAA is signed.**
 - **The way out stays open:** because the app is plain Laravel and MySQL, it can move without code changes to a provider that signs a BAA. Options include a HIPAA hosting company that offers cPanel on a private server, or AWS, Azure or Google Cloud.
 - **Before go-live, Lumora needs:**
-  1. a signed BAA with the hosting provider
-  2. a BAA with the off-site backup provider
-  3. confirmation that no PHI is ever sent by email; sign-in emails carry only links
+    1. a signed BAA with the hosting provider
+    2. a BAA with the off-site backup provider
+    3. confirmation that no PHI is ever sent by email; sign-in emails carry only links
 
 ## 10. Security controls
 
-| Requirement in the plan | How it is met | Depends on the host? |
-|---|---|---|
-| Secure authentication | Fortify, strong passwords checked against known breaches, TOTP MFA for everyone, lockout after 5 failures | No |
-| Role-based access | Admin and Employee roles, policies on every action | No |
-| Practice-level isolation | Assignment table, global query scope, composite foreign keys, isolation tests | No |
-| Encryption in transit | HTTPS only, HSTS, secure cookies | AutoSSL needed |
-| Encryption at rest | **App-level:** date of birth, member ID, two-factor secrets, audit-log changes and import raw data are encrypted in the database. PDFs and uploads are encrypted on disk. Backups are encrypted before they leave the server. **Disk-level:** depends on the host. | Partly |
-| Audit logging | Append-only `audit_logs`: sign-ins, views, edits, status changes, PDF generate, view and download, exports, imports, user changes | No |
-| Session expiration | 15 minutes idle, 12 hours maximum, sessions deleted when a user is deactivated | No |
-| Secure document access | Files outside the web root, served only by a permission-checked route, never by a public URL | No |
-| Backup and recovery | Nightly encrypted database dump and file backup, kept off-site, plus a tested restore procedure | Off-site storage needs a BAA |
-| Secure file storage | Private disk, random file names, size and type checks on upload | No |
-| No real PHI in development | Seeders and factories make obviously fake data; non-production PDFs are stamped SAMPLE | No |
+| Requirement in the plan    | How it is met                                                                                                                                                                                                                                                      | Depends on the host?         |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------- |
+| Secure authentication      | Fortify, strong passwords checked against known breaches, TOTP MFA for everyone, lockout after 5 failures                                                                                                                                                          | No                           |
+| Role-based access          | Admin and Employee roles, policies on every action                                                                                                                                                                                                                 | No                           |
+| Practice-level isolation   | Assignment table, global query scope, composite foreign keys, isolation tests                                                                                                                                                                                      | No                           |
+| Encryption in transit      | HTTPS only, HSTS, secure cookies                                                                                                                                                                                                                                   | AutoSSL needed               |
+| Encryption at rest         | **App-level:** date of birth, member ID, two-factor secrets, audit-log changes and import raw data are encrypted in the database. PDFs and uploads are encrypted on disk. Backups are encrypted before they leave the server. **Disk-level:** depends on the host. | Partly                       |
+| Audit logging              | Append-only `audit_logs`: sign-ins, views, edits, status changes, PDF generate, view and download, exports, imports, user changes                                                                                                                                  | No                           |
+| Session expiration         | 15 minutes idle, 12 hours maximum, sessions deleted when a user is deactivated                                                                                                                                                                                     | No                           |
+| Secure document access     | Files outside the web root, served only by a permission-checked route, never by a public URL                                                                                                                                                                       | No                           |
+| Backup and recovery        | Nightly encrypted database dump and file backup, kept off-site, plus a tested restore procedure                                                                                                                                                                    | Off-site storage needs a BAA |
+| Secure file storage        | Private disk, random file names, size and type checks on upload                                                                                                                                                                                                    | No                           |
+| No real PHI in development | Seeders and factories make obviously fake data; non-production PDFs are stamped SAMPLE                                                                                                                                                                             | No                           |
 
 Other hardening:
+
 - a Content-Security-Policy header
 - CSRF protection on every form
 - limits on how often each client can call the app
@@ -147,20 +150,20 @@ Other hardening:
 
 ## 11. Environments
 
-| Environment | Where | Data |
-|---|---|---|
-| Local | Docker on a developer laptop | Fake data from seeders |
-| Staging | A separate subdomain and database on the cPanel account, for example `verify-staging.lumora-healthcare.com` | Fake data only. Used for user acceptance testing. |
-| Production | `verify.lumora-healthcare.com` | Real data only after the BAA is signed |
+| Environment | Where                                                                                                       | Data                                              |
+| ----------- | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| Local       | Docker on a developer laptop                                                                                | Fake data from seeders                            |
+| Staging     | A separate subdomain and database on the cPanel account, for example `verify-staging.lumora-healthcare.com` | Fake data only. Used for user acceptance testing. |
+| Production  | `verify.lumora-healthcare.com`                                                                              | Real data only after the BAA is signed            |
 
 ## 12. Deployment
 
 The app shares the `lumora-healthcare` repository with the public website, but the two deploy separately. The app's workflows run only when files under `verification-app/` change, and the website's workflow uploads only `website/`.
 
 1. A push to `main` that changes `verification-app/` runs GitHub Actions:
-   - tests and static checks
-   - `composer install --no-dev` and `npm ci && npm run build`
-   - packing a release
+    - tests and static checks
+    - `composer install --no-dev` and `npm ci && npm run build`
+    - packing a release
 2. The release is uploaded to a new folder on the server over SSH (FTP if SSH isn't available). Then a symlink switches to it, so a failed upload never leaves a half-updated site.
 3. `php artisan migrate --force` and the cache commands run over SSH. If the host offers no SSH, migrations need cPanel Terminal, which is one of the open questions.
 4. The last three releases are kept for quick rollback.
