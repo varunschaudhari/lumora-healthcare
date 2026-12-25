@@ -30,6 +30,9 @@ final class VerificationSearch
 {
     public const SORTS = ['created_at', 'verification_date', 'date_of_service', 'record_number', 'patient', 'updated_at'];
 
+    /** Up to this many matching patients are passed as a list; more, as a subquery. */
+    private const MAX_LISTED_IDS = 2000;
+
     /**
      * Validation rules for the filters, sorting and search term.
      *
@@ -127,15 +130,15 @@ final class VerificationSearch
         $term = trim($term);
 
         return match ($field) {
-            SearchField::PatientName => $query->whereIn('verification_records.patient_id', self::people(Patient::query(), $term)),
-            SearchField::SubscriberName => $query->whereIn('verification_records.subscriber_id', self::people(Subscriber::query(), $term)),
+            SearchField::PatientName => $query->whereIn('verification_records.patient_id', self::ids(self::people(Patient::query(), $term))),
+            SearchField::SubscriberName => $query->whereIn('verification_records.subscriber_id', self::ids(self::people(Subscriber::query(), $term))),
             SearchField::PatientId => $query->whereIn(
                 'verification_records.patient_id',
-                Patient::query()->select('id')->where('practice_patient_id', 'like', self::prefix($term)),
+                self::ids(Patient::query()->select('id')->where('practice_patient_id', 'like', self::prefix($term))),
             ),
             SearchField::DateOfBirth => $query->whereIn(
                 'verification_records.patient_id',
-                Patient::query()->select('id')->where('dob_bidx', Patient::dobIndex(self::date($term))),
+                self::ids(Patient::query()->select('id')->where('dob_bidx', Patient::dobIndex(self::date($term)))),
             ),
             SearchField::MemberId => $query->where('verification_records.member_id_bidx', self::memberIdIndex($term)),
             SearchField::InsuranceCompany => $query->whereIn('verification_records.insurance_company_id', self::companies($term)),
@@ -218,6 +221,28 @@ final class VerificationSearch
             'canEdit' => ! $record->isCompleted() || $editsCompleted === null || in_array($record->client_id, $editsCompleted, true),
             'canPdf' => $record->canHavePdf(),
         ];
+    }
+
+    /**
+     * The matching patients' or subscribers' IDs as a list, looked up first
+     * on their own indexes. Filtering verifications by a list keeps the
+     * worst case to one pass over the records, whatever the database's
+     * statistics say; a subquery here let MySQL pick a plan that compared
+     * every match with every record (seconds instead of milliseconds). A
+     * very broad search that matches more people than that falls back to the
+     * subquery.
+     *
+     * @template TModel of Patient|Subscriber
+     *
+     * @param  Builder<TModel>  $people  selecting id
+     * @return list<string>|Builder<TModel>
+     */
+    private static function ids(Builder $people): array|Builder
+    {
+        /** @var list<string> $ids */
+        $ids = (clone $people)->limit(self::MAX_LISTED_IDS + 1)->pluck('id')->map(fn ($id): string => (string) $id)->all();
+
+        return count($ids) > self::MAX_LISTED_IDS ? $people : $ids;
     }
 
     /**

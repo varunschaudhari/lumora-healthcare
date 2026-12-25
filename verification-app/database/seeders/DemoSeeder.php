@@ -8,14 +8,17 @@ use App\Models\Client;
 use App\Models\InsuranceCompany;
 use App\Models\User;
 use App\Models\VerificationRecord;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Hash;
 use RuntimeException;
 
 /**
  * Obviously fake data for local development and staging: four demo
- * practices, common payers, staff accounts and a few verifications for
- * made-up patients (last names Sample, Example, Placeholder and Demo).
+ * practices, common payers, staff accounts, a few verifications in every
+ * status and about four months of history, all for made-up patients (last
+ * names Sample, Example, Placeholder and Demo).
  *
  * Every demo account uses the password "demo-password-123" and has no
  * authenticator yet, so the first sign-in walks through MFA setup.
@@ -184,5 +187,84 @@ class DemoSeeder extends Seeder
             'patient_last_name' => 'Sample',
             'create_new_patient' => true,
         ]);
+
+        $this->seedHistory($practices, $save);
+    }
+
+    /**
+     * About four months of earlier verifications, so the dashboard and
+     * reports have something to show in a demo. Made-up names and numbers,
+     * the same every time. Some were saved as Failed first and completed
+     * later, so the productivity report shows failed attempts.
+     *
+     * @param  array<string, Client>  $practices
+     */
+    private function seedHistory(array $practices, SaveVerification $save): void
+    {
+        $staff = User::query()->whereIn('email', ['a.patel@example.com', 'j.moreno@example.com', 's.iyer@example.com'])->get()->keyBy('email');
+        // Each person works only in the practices they are assigned to.
+        $teams = [
+            ['a.patel@example.com', 'NS'], ['a.patel@example.com', 'LV'],
+            ['j.moreno@example.com', 'PR'], ['j.moreno@example.com', 'HP'],
+            ['s.iyer@example.com', 'NS'], ['s.iyer@example.com', 'HP'],
+        ];
+        $payers = InsuranceCompany::query()->orderBy('name')->pluck('id')->all();
+        $firstNames = ['Alex', 'Blair', 'Cameron', 'Drew', 'Emery', 'Finley', 'Harper', 'Jamie', 'Kendall', 'Logan', 'Morgan', 'Parker', 'Reese', 'Rowan', 'Sage', 'Skyler'];
+        $lastNames = ['Sample', 'Example', 'Placeholder', 'Demo'];
+        $reasons = ['payer_unavailable', 'patient_not_found', 'member_id_mismatch', 'eligibility_not_found', 'policy_terminated', 'other'];
+
+        $record = function (int $i, CarbonImmutable $at) use ($practices, $teams, $payers, $firstNames, $lastNames, $reasons): array {
+            [, $code] = $teams[$i % count($teams)];
+            $slot = $i % 20;
+            $status = $slot < 14 ? 'completed' : ($slot < 17 ? 'failed' : 'pending');
+            $reason = $reasons[$i % count($reasons)];
+
+            return [
+                'client_id' => $practices[$code]->id,
+                'form_type' => $i % 5 === 0 ? 'full' : 'short',
+                'status' => $status,
+                'patient_first_name' => $firstNames[$i % count($firstNames)],
+                'patient_last_name' => $lastNames[intdiv($i, count($firstNames)) % count($lastNames)],
+                'patient_dob' => sprintf('%04d-%02d-%02d', 1950 + ($i * 7) % 60, 1 + $i % 12, 1 + $i % 27),
+                'relationship_to_subscriber' => 'self',
+                'insurance_company_id' => $payers[$i % count($payers)],
+                'plan_name' => 'Demo PPO',
+                'member_id' => sprintf('DEMO%06d', 1000 + $i),
+                'group_name' => 'Demo Employer Group',
+                'group_number' => sprintf('DEMO-GRP-%02d', 1 + $i % 9),
+                'verification_date' => $at->toDateString(),
+                'eligibility_status' => $status === 'completed' ? ($i % 9 === 0 ? 'terminated' : ($i % 13 === 0 ? 'inactive' : 'active')) : null,
+                'failure_reason' => $status === 'failed' ? $reason : null,
+                'failure_comment' => $status === 'failed' && $reason === 'other' ? 'Demo: the payer portal was down.' : null,
+                'create_new_patient' => true,
+            ];
+        };
+
+        $realNow = CarbonImmutable::now((string) config('lumora.report_timezone'));
+        $previousTestNow = CarbonImmutable::getTestNow();
+
+        try {
+            for ($i = 0; $i < 120; $i++) {
+                // Saved as of its own verification day, so the saved times and the
+                // status history (failed attempts) fall on that day too.
+                $at = $realNow->subDays(1 + $i % 118)->setTime(9 + $i % 8, ($i * 7) % 60);
+                Carbon::setTestNow($at);
+                CarbonImmutable::setTestNow($at);
+
+                $actor = $staff[$teams[$i % count($teams)][0]];
+                $data = $record($i, $at);
+
+                if ($data['status'] === 'completed' && $i % 7 === 0) {
+                    // A first call that failed, then the completed verification.
+                    $first = $save->handle($actor, [...$data, 'status' => 'failed', 'eligibility_status' => null, 'failure_reason' => 'payer_unavailable']);
+                    $save->handle($actor, [...$data, 'patient_id' => $first->patient_id, 'lock_version' => $first->lock_version], $first);
+                } else {
+                    $save->handle($actor, $data);
+                }
+            }
+        } finally {
+            Carbon::setTestNow($previousTestNow);
+            CarbonImmutable::setTestNow($previousTestNow);
+        }
     }
 }

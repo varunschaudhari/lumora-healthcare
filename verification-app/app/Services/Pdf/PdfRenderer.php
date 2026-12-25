@@ -31,6 +31,27 @@ final class PdfRenderer
             'logo' => resource_path('pdf/lumora-logo.svg'),
         ];
 
+        $mpdf = self::make();
+
+        // Document properties carry no patient details.
+        $mpdf->SetTitle($data['record_number'].' v'.$versionNo);
+        $mpdf->SetAuthor('Lumora Healthcare');
+        $mpdf->SetCreator('Lumora Verification');
+
+        $mpdf->SetHTMLHeader(view('pdf.partials.header', $view)->render());
+        $mpdf->SetHTMLFooter(view('pdf.partials.footer', $view)->render());
+        $mpdf->WriteHTML(view('pdf.verification', $view)->render());
+
+        return $mpdf->Output('', Destination::STRING_RETURN);
+    }
+
+    /**
+     * An mPDF document set up the app's way: US Letter, the app's font
+     * without ligatures, a working folder outside the code, and the SAMPLE
+     * DATA stamp outside production. Used for verification and report PDFs.
+     */
+    public static function make(string $orientation = 'P'): Mpdf
+    {
         // Without OpenType layout the font doesn't join "fi" or "ff" into one
         // ligature character, so copied text and screen readers get plain letters.
         /** @var array<string, array<string, mixed>> $fonts */
@@ -40,7 +61,7 @@ final class PdfRenderer
         $mpdf = new Mpdf([
             'mode' => 'utf-8',
             'format' => 'Letter',
-            'orientation' => 'P',
+            'orientation' => $orientation,
             'margin_left' => 16,
             'margin_right' => 16,
             'margin_top' => 30,
@@ -53,20 +74,11 @@ final class PdfRenderer
             'tempDir' => (string) config('lumora.pdf.temp_dir'),
         ]);
 
-        // Document properties carry no patient details.
-        $mpdf->SetTitle($data['record_number'].' v'.$versionNo);
-        $mpdf->SetAuthor('Lumora Healthcare');
-        $mpdf->SetCreator('Lumora Verification');
-
         if ((bool) config('lumora.pdf.sample_stamp')) {
             $mpdf->SetWatermarkText('SAMPLE DATA', 0.1);
             $mpdf->showWatermarkText = true;
         }
 
-        $mpdf->SetHTMLHeader(view('pdf.partials.header', $view)->render());
-        $mpdf->SetHTMLFooter(view('pdf.partials.footer', $view)->render());
-        $mpdf->WriteHTML(view('pdf.verification', $view)->render());
-
-        return $mpdf->Output('', Destination::STRING_RETURN);
+        return $mpdf;
     }
 }

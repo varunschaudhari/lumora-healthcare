@@ -56,6 +56,13 @@ return [
         'temp_dir' => storage_path('framework/cache/mpdf'),
     ],
 
+    'reports' => [
+        // Days that count as working days for "per working day" figures, as ISO
+        // weekday numbers (1 = Monday … 7 = Sunday). Admins can change this in
+        // Settings; this is the starting value.
+        'working_days' => [1, 2, 3, 4, 5, 6],
+    ],
+
     // Reports and "today" are calculated in this timezone.
     'report_timezone' => env('LUMORA_REPORT_TIMEZONE', 'America/Chicago'),
 

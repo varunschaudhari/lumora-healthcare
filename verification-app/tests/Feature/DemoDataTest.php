@@ -28,7 +28,8 @@ class DemoDataTest extends TestCase
         $this->assertSame(0, User::query()->where('email', 'not like', '%@example.com')->count());
 
         // Verifications for made-up patients, in every status, not duplicated by a second run.
-        $this->assertSame(6, VerificationRecord::query()->count());
+        // Six showing every status, and 120 earlier ones for the dashboard and reports.
+        $this->assertSame(126, VerificationRecord::query()->count());
         $this->assertSame(
             ['completed', 'draft', 'failed', 'pending'],
             VerificationRecord::query()->distinct()->orderBy('status')->pluck('status')->map(fn ($status) => $status->value)->all(),

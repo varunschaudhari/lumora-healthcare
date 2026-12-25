@@ -5,44 +5,59 @@ namespace App\Http\Controllers;
 use App\Models\AuditLog;
 use App\Models\User;
 use App\Services\Access\ClientAccess;
+use App\Services\Reports\DashboardMetrics;
+use App\Services\Reports\Summary;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * The dashboard frame. Verification figures arrive with the reports in
- * Phase 5 and are always counted from saved records; nothing here is made up.
+ * The dashboard: live figures for the chosen period, practice, employee
+ * (admins only) and form, all from DashboardMetrics. Employees see their
+ * assigned practices, and only their own row in the employee table.
  */
 class DashboardController extends Controller
 {
-    private const PERIODS = ['day', 'week', 'month', 'year'];
-
-    public function __invoke(Request $request, ClientAccess $access): Response
+    public function __invoke(Request $request, ClientAccess $access, DashboardMetrics $metrics): Response
     {
         /** @var User $user */
         $user = $request->user();
+        $filters = ReportRequest::filters($request, $access);
 
-        $practiceId = $request->string('practice')->toString();
-        // A practice the user can't see is "not found" (404).
-        $selected = $practiceId !== '' ? $access->findOrFail($user, $practiceId) : null;
-
-        $period = in_array($request->query('period'), self::PERIODS, true) ? $request->query('period') : 'month';
-
-        $practices = $access->clients($user)->active()->orderBy('name')->get(['id', 'name', 'code']);
+        $comparison = $metrics->comparison($filters);
+        $byEmployee = $metrics->byEmployee($filters);
+        if (! $user->isAdmin()) {
+            $byEmployee = array_values(array_filter($byEmployee, fn (array $row): bool => $row['id'] === $user->id));
+        }
 
         return Inertia::render('dashboard', [
-            'period' => $period,
-            'practices' => $practices,
-            'selectedPractice' => $selected?->only(['id', 'name', 'code']),
-            'counts' => [
-                'practices' => $practices->count(),
-                'activeEmployees' => $user->isAdmin() ? User::query()->where('is_active', true)->count() : null,
-                'pendingInvitations' => $user->isAdmin()
-                    ? User::query()->where('is_active', true)->whereNull('email_verified_at')->count()
-                    : null,
-            ],
-            'securityNotices' => $user->isAdmin() ? $this->securityNotices() : null,
+            ...ReportRequest::filterProps($filters, $user, $access),
+            'summary' => $comparison['current']->toArray(),
+            'previous' => $comparison['previous']->toArray(),
+            'change' => $comparison['current']->changeFrom($comparison['previous']),
+            'previousLabel' => $filters->period->previous()->label(),
+            'trend' => $metrics->trend($filters),
+            'granularity' => $filters->period->granularity(),
+            'failureReasons' => $metrics->failureReasons($filters),
+            'eligibility' => $metrics->eligibility($filters),
+            'byPractice' => self::table($metrics->byPractice($filters)),
+            'byEmployee' => self::table($byEmployee),
+            'byInsuranceCompany' => self::table(array_slice($metrics->byInsuranceCompany($filters), 0, 8)),
+            'admin' => $user->isAdmin() ? [
+                'activeEmployees' => User::query()->where('is_active', true)->count(),
+                'pendingInvitations' => User::query()->where('is_active', true)->whereNull('email_verified_at')->count(),
+                'securityNotices' => $this->securityNotices(),
+            ] : null,
         ]);
+    }
+
+    /**
+     * @param  list<array{id: string, name: string, summary: Summary}>  $rows
+     * @return list<array<string, mixed>>
+     */
+    public static function table(array $rows): array
+    {
+        return array_map(fn (array $row): array => ['id' => $row['id'], 'name' => $row['name'], ...$row['summary']->toArray()], $rows);
     }
 
     /**

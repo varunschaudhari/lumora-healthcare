@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\EmployeeController;
 use App\Http\Controllers\Admin\InsuranceCompanyController;
 use App\Http\Controllers\Admin\PracticeController;
+use App\Http\Controllers\Admin\ReportSettingsController;
 use App\Http\Controllers\Admin\SecurityPolicyController;
 use App\Http\Controllers\Auth\InvitationController;
 use App\Http\Controllers\Auth\KeepAliveController;
@@ -13,6 +14,7 @@ use App\Http\Controllers\Auth\TwoFactorSetupController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\PatientController;
 use App\Http\Controllers\PatientMatchController;
+use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\VerificationController;
 use App\Http\Controllers\VerificationDocumentController;
@@ -65,6 +67,17 @@ Route::middleware('auth')->group(function () {
         Route::get('patients/{patient}', [PatientController::class, 'show'])
             ->name('patients.show');
 
+        // Reports: employees see their own productivity; the rest are for admins.
+        Route::redirect('reports', '/reports/productivity')->name('reports.index');
+        Route::get('reports/productivity', [ReportController::class, 'productivity'])->name('reports.productivity');
+        Route::get('reports/monthly', [ReportController::class, 'monthly'])->name('reports.monthly');
+        Route::get('reports/insurance-companies', [ReportController::class, 'insuranceCompanies'])->name('reports.insurance-companies');
+        Route::get('reports/failure-reasons', [ReportController::class, 'failureReasons'])->name('reports.failure-reasons');
+        Route::get('reports/{report}/download', [ReportController::class, 'download'])
+            ->whereIn('report', ['productivity', 'monthly', 'insurance-companies'])
+            ->middleware('throttle:20,1')
+            ->name('reports.download');
+
         // Your own account.
         Route::prefix('account')->name('account.')->group(function () {
             Route::redirect('/', '/account/profile')->name('index');
@@ -100,6 +113,8 @@ Route::middleware('auth')->group(function () {
                 Route::post('insurance-companies/{insuranceCompany}/deactivate', [InsuranceCompanyController::class, 'deactivate'])->name('insurance-companies.deactivate');
                 Route::post('insurance-companies/{insuranceCompany}/reactivate', [InsuranceCompanyController::class, 'reactivate'])->name('insurance-companies.reactivate');
 
+                Route::get('reports', [ReportSettingsController::class, 'edit'])->name('reports.edit');
+                Route::put('reports', [ReportSettingsController::class, 'update'])->name('reports.update');
                 Route::get('security', SecurityPolicyController::class)->name('security');
                 Route::get('audit-log', AuditLogController::class)->name('audit-log');
             });

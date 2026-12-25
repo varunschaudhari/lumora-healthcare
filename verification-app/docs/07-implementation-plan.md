@@ -89,7 +89,7 @@ One phase at a time. Each phase ends with its tests passing in CI and a short de
 
 ## Phase 4: Universal search and patient history
 
-> **Status (25 December 2026): built; all 189 tests pass locally on MariaDB 10.11 and MySQL 8.4.**
+> **Status (25 December 2026): built and pushed; all 189 tests passed on GitHub on MariaDB 10.11 and MySQL 8.4.** In Phase 5, name and patient searches were changed to look up the matching patients first. MySQL had picked a slow plan for them when its table statistics were out of date (see Phase 5).
 >
 > - **Built:** items 1 to 3 below. The 29 new tests cover every search field, practice separation, same-name patients, the audit log, filters, sorting and paging, patient history, and the 10,000-record speed check.
 > - **Search** (Patient Search in the sidebar):
@@ -121,6 +121,23 @@ One phase at a time. Each phase ends with its tests passing in CI and a short de
 - 10,000 fake records return in under 1 second.
 
 ## Phase 5: Dashboard, reports and productivity
+
+> **Status (25 December 2026): built; all 216 tests pass locally on MariaDB 10.11 and MySQL 8.4.**
+>
+> - **Built:** items 1 to 3 below, plus a failure-reasons report that lists the failed verifications behind each reason, and a Reports tab in Settings for working days.
+> - **Lumora's answers used:** the verification date decides the period; days and months follow US Central time; only admins download reports; working days are Monday to Saturday (changeable in Settings).
+> - **Who sees what:** admins see every practice, employee and report. Employees see their assigned practices on the dashboard, only their own row in the employee table, and only their own productivity under Reports.
+> - **Rules, as built:**
+>     - Drafts are never counted.
+>     - The success rate is Completed ÷ (Completed + Failed); with nothing finished it shows "—", not 0%.
+>     - Failed attempts count every change into Failed, on the day it happened.
+>     - "Per working day" divides by the working days so far in the period.
+>     - Counts change as a percentage on the previous period; rates change in percentage points.
+> - **Downloads:** CSV (spreadsheet formulas in names are neutralised) and US Letter PDF, each audited.
+> - **Charts:** colours from the validated default palette (blue for Completed, orange for Failed). Every chart has a "Show table" view, hover and keyboard read-outs, and labelled values.
+> - **Tests:** the 27 new tests check every figure against hand-counted numbers on a fixed fake data set. They also prove that the dashboard, report and CSV agree, and that employees see only their own productivity.
+> - **Also fixed:** on MySQL, a patient-name search over 10,000 records could take 18 seconds when the table statistics were out of date. The matching patients are now looked up first, and every search takes well under a second on both databases.
+> - **Demo data:** about four months of made-up history, saved as of each verification's own date, so the dashboard and reports show realistic figures in a demo.
 
 **Build**
 

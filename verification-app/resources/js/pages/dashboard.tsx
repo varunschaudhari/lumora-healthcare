@@ -1,274 +1,481 @@
-import { Head, Link, router, usePage } from '@inertiajs/react';
-import { Building2, ClipboardCheck, ShieldAlert, Users } from 'lucide-react';
+import { Head, Link, usePage } from '@inertiajs/react';
+import { FilePlus2, ShieldAlert } from 'lucide-react';
+import { BarList } from '@/components/charts/bar-list';
+import type { BarItem } from '@/components/charts/bar-list';
+import {
+    ChartCard,
+    DataTable,
+    LegendItem,
+} from '@/components/charts/chart-card';
+import { StatTile } from '@/components/charts/stat-tile';
+import { TREND_SERIES, TrendChart } from '@/components/charts/trend-chart';
+import type { TrendPoint } from '@/components/charts/trend-chart';
 import { PageHeader } from '@/components/page-header';
 import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select';
+    periodQuery,
+    ReportFilters,
+} from '@/components/reports/report-filters';
+import type { ReportFilterState } from '@/components/reports/report-filters';
+import {
+    FigureTable,
+    formatRate,
+    SUMMARY_COLUMNS,
+} from '@/components/reports/summary-table';
+import type { SummaryRow } from '@/components/reports/summary-table';
+import { Button } from '@/components/ui/button';
 import { dashboard } from '@/routes';
 import { index as employeesIndex } from '@/routes/employees';
-import { index as verificationsIndex } from '@/routes/verifications';
-
-type Practice = { id: string; name: string; code: string };
+import {
+    failureReasons as failureReasonsReport,
+    insuranceCompanies,
+    productivity,
+} from '@/routes/reports';
+import { create } from '@/routes/verifications';
+import type { Option, PracticeOption } from '@/types/verification';
 
 type Props = {
-    period: 'day' | 'week' | 'month' | 'year';
-    practices: Practice[];
-    selectedPractice: Practice | null;
-    counts: {
-        practices: number;
-        activeEmployees: number | null;
-        pendingInvitations: number | null;
-    };
-    securityNotices: {
-        lockouts: { email: string | null; at: string }[];
-        failedSignIns: number;
+    filters: ReportFilterState;
+    practices: PracticeOption[];
+    employees: Option[];
+    summary: SummaryRow;
+    previous: SummaryRow;
+    change: Record<keyof SummaryRow, number | null>;
+    previousLabel: string;
+    trend: TrendPoint[];
+    granularity: 'day' | 'week' | 'month' | null;
+    failureReasons: BarItem[];
+    eligibility: BarItem[];
+    byPractice: (SummaryRow & { id: string; name: string })[];
+    byEmployee: (SummaryRow & { id: string; name: string })[];
+    byInsuranceCompany: (SummaryRow & { id: string; name: string })[];
+    admin: {
+        activeEmployees: number;
+        pendingInvitations: number;
+        securityNotices: {
+            lockouts: { email: string | null; at: string }[];
+            failedSignIns: number;
+        };
     } | null;
 };
 
-const periods = [
-    ['day', 'Day'],
-    ['week', 'Week'],
-    ['month', 'Month'],
-    ['year', 'Year'],
-] as const;
+const count = (value: number) => value.toLocaleString('en-US');
 
-function Stat({
-    icon: Icon,
-    label,
-    value,
-    note,
-}: {
-    icon: typeof Users;
-    label: string;
-    value: number;
-    note?: string;
-}) {
-    return (
-        <div className="rounded-2xl border border-border bg-card p-5">
-            <div className="flex items-center gap-2 text-sm font-semibold text-muted-foreground">
-                <Icon className="size-4 text-[#14625F]" aria-hidden="true" />
-                {label}
-            </div>
-            <p className="mt-2 text-3xl font-extrabold tracking-tight tabular-nums">
-                {value.toLocaleString('en-US')}
-            </p>
-            {note && (
-                <p className="mt-1 text-xs text-muted-foreground">{note}</p>
-            )}
-        </div>
-    );
-}
-
-export default function Dashboard({
-    period,
-    practices,
-    selectedPractice,
-    counts,
-    securityNotices,
-}: Props) {
+/**
+ * Live figures for the chosen period, counted from saved verifications.
+ * Drafts are left out; the success rate leaves out Pending.
+ */
+export default function Dashboard(props: Props) {
     const { auth } = usePage().props;
+    const { filters, summary, change, previousLabel } = props;
+    const query = {
+        ...periodQuery(filters.period),
+        ...(filters.practice ? { practice: filters.practice } : {}),
+        ...(filters.form ? { form: filters.form } : {}),
+    };
 
-    const visit = (changes: Record<string, string | undefined>) =>
-        router.get(
-            dashboard().url,
-            {
-                period,
-                practice: selectedPractice?.id,
-                ...changes,
-            },
-            { preserveState: true, preserveScroll: true },
-        );
+    const comparisonRows: [string, string, string, string][] = [
+        [
+            'Total',
+            count(summary.total),
+            count(props.previous.total),
+            change.total === null
+                ? '—'
+                : `${change.total > 0 ? '+' : ''}${change.total.toFixed(1)}%`,
+        ],
+        [
+            'Completed',
+            count(summary.completed),
+            count(props.previous.completed),
+            change.completed === null
+                ? '—'
+                : `${change.completed > 0 ? '+' : ''}${change.completed.toFixed(1)}%`,
+        ],
+        [
+            'Failed',
+            count(summary.failed),
+            count(props.previous.failed),
+            change.failed === null
+                ? '—'
+                : `${change.failed > 0 ? '+' : ''}${change.failed.toFixed(1)}%`,
+        ],
+        [
+            'Pending',
+            count(summary.pending),
+            count(props.previous.pending),
+            change.pending === null
+                ? '—'
+                : `${change.pending > 0 ? '+' : ''}${change.pending.toFixed(1)}%`,
+        ],
+        [
+            'Success rate',
+            formatRate(summary.successRate),
+            formatRate(props.previous.successRate),
+            change.successRate === null
+                ? '—'
+                : `${change.successRate > 0 ? '+' : ''}${change.successRate.toFixed(1)} pts`,
+        ],
+        [
+            'Failure rate',
+            formatRate(summary.failureRate),
+            formatRate(props.previous.failureRate),
+            change.failureRate === null
+                ? '—'
+                : `${change.failureRate > 0 ? '+' : ''}${change.failureRate.toFixed(1)} pts`,
+        ],
+    ];
 
     return (
         <>
             <Head title="Dashboard" />
-
             <PageHeader
-                eyebrow={selectedPractice?.name ?? 'All your practices'}
                 title="Dashboard"
-                description={`Welcome, ${auth.user.name}. Every figure here is counted from saved records.`}
+                description={`Welcome, ${auth.user.name}. ${filters.period.label}: every figure is counted from saved verifications, by verification date. Drafts aren't counted.`}
                 actions={
-                    <>
-                        <div
-                            role="group"
-                            aria-label="Period"
-                            className="flex gap-1 rounded-xl border border-border bg-card p-1"
-                        >
-                            {periods.map(([value, label]) => (
-                                <button
-                                    key={value}
-                                    type="button"
-                                    aria-pressed={period === value}
-                                    onClick={() => visit({ period: value })}
-                                    className={
-                                        period === value
-                                            ? 'min-h-9 rounded-lg bg-primary px-3.5 text-sm font-semibold text-primary-foreground'
-                                            : 'min-h-9 rounded-lg px-3.5 text-sm font-semibold text-foreground hover:bg-secondary'
-                                    }
-                                >
-                                    {label}
-                                </button>
-                            ))}
-                        </div>
-                        <Select
-                            value={selectedPractice?.id ?? 'all'}
-                            onValueChange={(value) =>
-                                visit({
-                                    practice:
-                                        value === 'all' ? undefined : value,
-                                })
-                            }
-                        >
-                            <SelectTrigger
-                                aria-label="Practice"
-                                className="h-11 min-w-56 bg-card"
-                            >
-                                <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="all">
-                                    All your practices
-                                </SelectItem>
-                                {practices.map((practice) => (
-                                    <SelectItem
-                                        key={practice.id}
-                                        value={practice.id}
-                                    >
-                                        {practice.name}
-                                    </SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
-                    </>
+                    <Button asChild>
+                        <Link href={create()}>
+                            <FilePlus2 className="size-4" aria-hidden="true" />
+                            New verification
+                        </Link>
+                    </Button>
                 }
             />
 
-            <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-4">
-                <Stat
-                    icon={Building2}
-                    label={
-                        auth.user.isAdmin
-                            ? 'Active practices'
-                            : 'Your practices'
-                    }
-                    value={counts.practices}
-                />
-                {counts.activeEmployees !== null && (
-                    <Stat
-                        icon={Users}
-                        label="Active staff accounts"
-                        value={counts.activeEmployees}
-                        note={
-                            counts.pendingInvitations
-                                ? `${counts.pendingInvitations} invitation${counts.pendingInvitations === 1 ? '' : 's'} not yet accepted`
-                                : undefined
-                        }
-                    />
-                )}
-            </div>
+            <ReportFilters
+                url={dashboard().url}
+                filters={filters}
+                practices={props.practices}
+                employees={props.employees}
+            />
 
-            <section className="mt-6 rounded-2xl border border-dashed border-input bg-card p-6">
-                <div className="flex items-start gap-3">
-                    <ClipboardCheck
-                        className="mt-0.5 size-6 shrink-0 text-[#14625F]"
-                        aria-hidden="true"
-                    />
-                    <div>
-                        <h2 className="text-lg font-bold">
-                            Verification figures arrive with Phase 5
-                        </h2>
-                        <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-                            Verifications can now be saved. Totals, short and
-                            full forms, completed, failed and pending
-                            verifications, trends and failure reasons arrive
-                            with the reports in Phase 5. They will always be
-                            counted from saved records, never sample numbers.
-                        </p>
-                        <Link
-                            href={verificationsIndex()}
-                            className="mt-3 inline-flex text-sm font-semibold text-[#14625F] underline-offset-2 hover:underline"
-                        >
-                            See all verifications
-                        </Link>
-                    </div>
-                </div>
-            </section>
-
-            {practices.length > 0 && (
-                <section className="mt-6 rounded-2xl border border-border bg-card">
-                    <h2 className="border-b border-border px-5 py-4 text-lg font-bold">
-                        {auth.user.isAdmin
-                            ? 'Active practices'
-                            : 'Practices you can access'}
-                    </h2>
-                    <ul className="divide-y divide-border">
-                        {practices.map((practice) => (
-                            <li
-                                key={practice.id}
-                                className="flex items-center justify-between gap-3 px-5 py-3 text-sm"
-                            >
-                                <span className="font-semibold">
-                                    {practice.name}
-                                </span>
-                                <span className="rounded-md bg-secondary px-2 py-0.5 text-xs font-bold text-secondary-foreground">
-                                    {practice.code}
-                                </span>
-                            </li>
-                        ))}
-                    </ul>
-                </section>
-            )}
-
-            {practices.length === 0 && !auth.user.isAdmin && (
-                <p className="mt-6 rounded-2xl border border-border bg-card p-5 text-sm text-muted-foreground">
+            {props.practices.length === 0 && !auth.user.isAdmin && (
+                <p className="mb-6 rounded-2xl border border-border bg-card p-5 text-sm text-muted-foreground">
                     You haven&rsquo;t been given access to any practice yet. Ask
                     a Lumora admin to assign you.
                 </p>
             )}
 
-            {securityNotices && (
-                <section className="mt-6 rounded-2xl border border-border bg-card p-5">
-                    <h2 className="flex items-center gap-2 text-lg font-bold">
-                        <ShieldAlert
-                            className="size-5 text-[#A52A1E]"
-                            aria-hidden="true"
+            <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-6">
+                <StatTile
+                    label="Total verifications"
+                    value={count(summary.total)}
+                    change={change.total}
+                    previousLabel={previousLabel}
+                    upIsGood={null}
+                />
+                <StatTile
+                    label="Short forms"
+                    value={count(summary.short)}
+                    change={change.short}
+                    previousLabel={previousLabel}
+                    upIsGood={null}
+                />
+                <StatTile
+                    label="Full forms"
+                    value={count(summary.full)}
+                    change={change.full}
+                    previousLabel={previousLabel}
+                    upIsGood={null}
+                />
+                <StatTile
+                    label="Completed"
+                    value={count(summary.completed)}
+                    detail={`Success rate ${formatRate(summary.successRate)}`}
+                    change={change.successRate}
+                    changeUnit="pts"
+                    previousLabel={previousLabel}
+                />
+                <StatTile
+                    label="Failed"
+                    value={count(summary.failed)}
+                    detail={`Failure rate ${formatRate(summary.failureRate)}`}
+                    change={change.failureRate}
+                    changeUnit="pts"
+                    upIsGood={false}
+                    previousLabel={previousLabel}
+                />
+                <StatTile
+                    label="Pending"
+                    value={count(summary.pending)}
+                    change={change.pending}
+                    previousLabel={previousLabel}
+                    upIsGood={null}
+                />
+            </div>
+
+            <div className="mt-6 grid gap-6 xl:grid-cols-3">
+                <ChartCard
+                    className="xl:col-span-2"
+                    title="Completed and failed"
+                    subtitle={
+                        props.granularity === 'month'
+                            ? 'Per month'
+                            : props.granularity === 'week'
+                              ? 'Per week'
+                              : 'Per day, up to today'
+                    }
+                    legend={
+                        props.trend.length > 0 && (
+                            <div className="mb-2 flex flex-wrap gap-4">
+                                {TREND_SERIES.map((series) => (
+                                    <LegendItem
+                                        key={series.key}
+                                        color={series.color}
+                                        label={series.label}
+                                    />
+                                ))}
+                            </div>
+                        )
+                    }
+                    table={
+                        <DataTable
+                            caption="Completed and failed per period"
+                            columns={['Period', 'Completed', 'Failed']}
+                            rows={props.trend.map((point) => [
+                                point.label,
+                                point.completed,
+                                point.failed,
+                            ])}
                         />
-                        Sign-in security, last 24 hours
-                    </h2>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                        {securityNotices.failedSignIns} failed sign-in
-                        {securityNotices.failedSignIns === 1
-                            ? ''
-                            : 's'} and{' '}
-                        {securityNotices.lockouts.length} lockout
-                        {securityNotices.lockouts.length === 1 ? '' : 's'}.
-                    </p>
-                    {securityNotices.lockouts.length > 0 && (
-                        <ul className="mt-3 space-y-1 text-sm">
-                            {securityNotices.lockouts.map((lockout) => (
-                                <li key={`${lockout.email}-${lockout.at}`}>
-                                    <strong>
-                                        {lockout.email ?? 'Unknown'}
-                                    </strong>{' '}
-                                    locked out at{' '}
-                                    {new Date(lockout.at).toLocaleString(
-                                        'en-US',
-                                    )}
-                                </li>
-                            ))}
-                        </ul>
+                    }
+                >
+                    {props.trend.length === 0 ? (
+                        <p className="py-16 text-center text-sm text-muted-foreground">
+                            {props.granularity === null
+                                ? 'A single day has no trend. Choose Week, Month or Year to see one.'
+                                : 'This period hasn’t started yet.'}
+                        </p>
+                    ) : (
+                        <TrendChart data={props.trend} />
                     )}
-                    <Link
-                        href={employeesIndex()}
-                        className="mt-3 inline-block text-sm font-semibold text-[#14625F] underline underline-offset-4"
+                </ChartCard>
+
+                <ChartCard
+                    title="Failure reasons"
+                    subtitle={`${count(summary.failed)} failed`}
+                    actions={
+                        auth.user.isAdmin && (
+                            <Link
+                                href={failureReasonsReport({ query })}
+                                className="text-sm font-semibold text-[#14625F] underline-offset-2 hover:underline"
+                            >
+                                Details
+                            </Link>
+                        )
+                    }
+                    table={
+                        <DataTable
+                            caption="Failure reasons"
+                            columns={['Reason', 'Failed', 'Share']}
+                            rows={props.failureReasons.map((item) => [
+                                item.label,
+                                item.count,
+                                `${item.share.toFixed(1)}%`,
+                            ])}
+                        />
+                    }
+                >
+                    {props.failureReasons.length === 0 ? (
+                        <p className="py-10 text-center text-sm text-muted-foreground">
+                            No failed verifications in this period.
+                        </p>
+                    ) : (
+                        <BarList
+                            items={props.failureReasons}
+                            color="var(--chart-2)"
+                            shareOf="of failed"
+                        />
+                    )}
+                </ChartCard>
+
+                <ChartCard
+                    title="Eligibility results"
+                    subtitle="What the payer said, for completed verifications"
+                    table={
+                        <DataTable
+                            caption="Eligibility results"
+                            columns={['Eligibility', 'Completed', 'Share']}
+                            rows={props.eligibility.map((item) => [
+                                item.label,
+                                item.count,
+                                `${item.share.toFixed(1)}%`,
+                            ])}
+                        />
+                    }
+                >
+                    {props.eligibility.length === 0 ? (
+                        <p className="py-10 text-center text-sm text-muted-foreground">
+                            No completed verifications in this period.
+                        </p>
+                    ) : (
+                        <BarList
+                            items={props.eligibility}
+                            shareOf="of completed"
+                        />
+                    )}
+                </ChartCard>
+
+                <section
+                    className="min-w-0 rounded-2xl border border-border bg-card p-5 xl:col-span-2"
+                    aria-labelledby="comparison-title"
+                >
+                    <h2
+                        id="comparison-title"
+                        className="mb-3 text-base font-bold"
                     >
-                        Manage staff accounts
-                    </Link>
+                        Compared with {previousLabel}
+                    </h2>
+                    <DataTable
+                        caption={`${filters.period.label} compared with ${previousLabel}`}
+                        columns={[
+                            '',
+                            filters.period.label,
+                            previousLabel,
+                            'Change',
+                        ]}
+                        rows={comparisonRows}
+                    />
+                    <p className="mt-2 text-xs text-muted-foreground">
+                        Counts change as a percentage; rates change in
+                        percentage points.
+                    </p>
                 </section>
+            </div>
+
+            <div className="mt-6 grid gap-6 xl:grid-cols-2">
+                <section
+                    className="min-w-0 rounded-2xl border border-border bg-card p-5"
+                    aria-labelledby="by-practice"
+                >
+                    <h2 id="by-practice" className="mb-3 text-base font-bold">
+                        By practice
+                    </h2>
+                    <FigureTable
+                        caption="Figures by practice"
+                        nameLabel="Practice"
+                        rows={props.byPractice}
+                        name={(r) => r.name}
+                        columns={SUMMARY_COLUMNS}
+                    />
+                </section>
+                <section
+                    className="min-w-0 rounded-2xl border border-border bg-card p-5"
+                    aria-labelledby="by-employee"
+                >
+                    <div className="mb-3 flex items-center justify-between gap-2">
+                        <h2 id="by-employee" className="text-base font-bold">
+                            {auth.user.isAdmin
+                                ? 'By employee'
+                                : 'Your verifications'}
+                        </h2>
+                        <Link
+                            href={productivity({ query })}
+                            className="text-sm font-semibold text-[#14625F] underline-offset-2 hover:underline"
+                        >
+                            Productivity report
+                        </Link>
+                    </div>
+                    <FigureTable
+                        caption="Figures by employee"
+                        nameLabel="Employee"
+                        rows={props.byEmployee}
+                        name={(r) => r.name}
+                        columns={SUMMARY_COLUMNS}
+                    />
+                </section>
+            </div>
+
+            <section
+                className="mt-6 min-w-0 rounded-2xl border border-border bg-card p-5"
+                aria-labelledby="by-payer"
+            >
+                <div className="mb-3 flex items-center justify-between gap-2">
+                    <h2 id="by-payer" className="text-base font-bold">
+                        By insurance company
+                    </h2>
+                    {auth.user.isAdmin && (
+                        <Link
+                            href={insuranceCompanies({ query })}
+                            className="text-sm font-semibold text-[#14625F] underline-offset-2 hover:underline"
+                        >
+                            Insurance company report
+                        </Link>
+                    )}
+                </div>
+                <FigureTable
+                    caption="Figures by insurance company, busiest first"
+                    nameLabel="Insurance company"
+                    rows={props.byInsuranceCompany}
+                    name={(r) => r.name}
+                    columns={[
+                        ...SUMMARY_COLUMNS.slice(0, 4),
+                        {
+                            label: 'Failure rate',
+                            value: (r) => formatRate(r.failureRate),
+                            numeric: true,
+                        },
+                    ]}
+                />
+            </section>
+
+            {props.admin && (
+                <div className="mt-6 grid gap-6 md:grid-cols-2">
+                    <section className="rounded-2xl border border-border bg-card p-5">
+                        <h2 className="text-base font-bold">Staff accounts</h2>
+                        <p className="mt-1 text-sm text-muted-foreground">
+                            {count(props.admin.activeEmployees)} active
+                            {props.admin.pendingInvitations > 0 &&
+                                `, ${props.admin.pendingInvitations} invitation${props.admin.pendingInvitations === 1 ? '' : 's'} not yet accepted`}
+                            .
+                        </p>
+                        <Link
+                            href={employeesIndex()}
+                            className="mt-3 inline-block text-sm font-semibold text-[#14625F] underline underline-offset-4"
+                        >
+                            Manage staff accounts
+                        </Link>
+                    </section>
+                    <section className="rounded-2xl border border-border bg-card p-5">
+                        <h2 className="flex items-center gap-2 text-base font-bold">
+                            <ShieldAlert
+                                className="size-5 text-[#A52A1E]"
+                                aria-hidden="true"
+                            />
+                            Sign-in security, last 24 hours
+                        </h2>
+                        <p className="mt-1 text-sm text-muted-foreground">
+                            {props.admin.securityNotices.failedSignIns} failed
+                            sign-in
+                            {props.admin.securityNotices.failedSignIns === 1
+                                ? ''
+                                : 's'}{' '}
+                            and {props.admin.securityNotices.lockouts.length}{' '}
+                            lockout
+                            {props.admin.securityNotices.lockouts.length === 1
+                                ? ''
+                                : 's'}
+                            .
+                        </p>
+                        {props.admin.securityNotices.lockouts.length > 0 && (
+                            <ul className="mt-3 space-y-1 text-sm">
+                                {props.admin.securityNotices.lockouts.map(
+                                    (lockout) => (
+                                        <li
+                                            key={`${lockout.email}-${lockout.at}`}
+                                        >
+                                            <strong>
+                                                {lockout.email ?? 'Unknown'}
+                                            </strong>{' '}
+                                            locked out at{' '}
+                                            {new Date(
+                                                lockout.at,
+                                            ).toLocaleString('en-US')}
+                                        </li>
+                                    ),
+                                )}
+                            </ul>
+                        )}
+                    </section>
+                </div>
             )}
         </>
     );

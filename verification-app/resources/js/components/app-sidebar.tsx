@@ -23,6 +23,7 @@ import {
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import { dashboard, search } from '@/routes';
 import { index as employeesIndex } from '@/routes/employees';
+import { index as reportsIndex } from '@/routes/reports';
 import { index as settingsIndex } from '@/routes/settings';
 import { create, index as verificationsIndex } from '@/routes/verifications';
 import type { NavItem } from '@/types';
@@ -52,7 +53,7 @@ export function AppSidebar() {
                 currentUrl.startsWith('/search') ||
                 currentUrl.startsWith('/patients/'),
         },
-        { title: 'Reports', href: '#', icon: LineChart, comingIn: 'Phase 5' },
+        { title: 'Reports', href: reportsIndex(), icon: LineChart },
         ...(auth.user.isAdmin
             ? [
                   { title: 'Employees', href: employeesIndex(), icon: Users },

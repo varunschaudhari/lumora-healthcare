@@ -63,7 +63,7 @@ sequenceDiagram
 | Reports                                                | All                                                                                | Their own productivity only                                     |
 | Employees page (invite, assign, deactivate, reset MFA) | Yes                                                                                | No                                                              |
 | Settings (practices, payers, import, security)         | Yes                                                                                | No                                                              |
-| Export CSV                                             | Yes                                                                                | No (open question 11)                                           |
+| Export CSV                                             | Yes                                                                                | No (open question 11, answered)                                 |
 | View the audit log                                     | Yes                                                                                | No                                                              |
 
 How this is enforced:
@@ -82,7 +82,7 @@ Every one of these writes an `audit_logs` row:
 | Sign-in       | login, failed login, logout, idle timeout, MFA set up, MFA reset, password changed, password reset           |
 | Verifications | viewed, created, updated (with encrypted field changes), status changed, re-verified; patient history viewed |
 | PDFs          | generated (version), previewed, downloaded, printed                                                          |
-| Data out      | CSV export, report download                                                                                  |
+| Data out      | report downloaded (CSV or PDF), with the report, format, period and the filters used                         |
 | Import        | uploaded, mapping confirmed, completed, duplicate resolved                                                   |
 | Admin         | user invited, role changed, practices assigned or removed, user deactivated or reactivated, setting changed  |
 

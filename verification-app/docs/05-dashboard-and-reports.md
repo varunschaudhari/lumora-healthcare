@@ -64,7 +64,17 @@ Admins see everyone. Employees see only their own row and chart.
 - **Scale:** about 1,200 verifications a month is around 15,000 a year, which MySQL aggregates in milliseconds. No caching or pre-computed tables are needed at this size. If volumes grow 50×, a nightly summary table can be added without changing the screens.
 - **One source:** a single `DashboardMetrics` service holds the formulas. It is unit-tested with known fake data, for example "3 completed + 1 failed = 75.0% success". The dashboard, reports and CSV exports all call it, so they always agree.
 
-## 6. Dashboard layout
+## 6. As built (Phase 5)
+
+- **Answers used:** verification date (question 9), US Central time (question 10), downloads for admins only (question 11).
+- **Working days:** Monday to Saturday to start with, changeable by admins in Settings → Reports. "Per working day" divides by the working days so far in the period, so a month in progress isn't averaged over days still to come.
+- **Failed attempts** are dated by when the change into Failed happened (US Central), not by the verification date.
+- **Trend:** per day for a week or month, per month for a year, and per day, week or month for a custom range, depending on its length. A single day has no trend. The chart stops at today.
+- **No rate yet:** with nothing completed or failed, the rates show "—" rather than 0%.
+- **Downloads:** CSV and PDF of the productivity, monthly summary and insurance company reports. A cell starting with =, +, - or @ gets a leading apostrophe, so a spreadsheet can't run it as a formula. Every download is audited.
+- **Charts:** hand-drawn SVG with no chart library. Colours are the validated default categorical slots: blue for Completed and single-series charts, orange for Failed. Orange is under 3:1 contrast on white, so every chart carries labelled values and a table view.
+
+## 7. Dashboard layout
 
 See the **Dashboard** screen in the [clickable mockup](06-wireframes.md):
 

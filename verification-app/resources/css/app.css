@@ -82,11 +82,22 @@
     --border: #e3e8e6;
     --input: #cbd5d2;
     --ring: #14625f;
-    --chart-1: #14625f;
-    --chart-2: #e07b2e;
-    --chart-3: #d48a1e;
-    --chart-4: #5d7174;
-    --chart-5: #9fc9c3;
+    /*
+     * Chart colours: the validated default categorical slots, in order
+     * (checked with the dataviz palette validator on the white card surface).
+     * Slot 1 = Completed and single-series charts, slot 2 = Failed. Slot 2 is
+     * under 3:1 contrast on white, so every chart also has labels and a table view.
+     */
+    --chart-1: #257de0;
+    --chart-2: #f47230;
+    --chart-3: #00b894;
+    --chart-4: #f2a600;
+    --chart-5: #ee7fac;
+    --chart-grid: #e7e7e7;
+    --chart-axis: #c2c2c2;
+    --chart-ink-2: #5b6b6e;
+    --delta-good: #006c10;
+    --delta-bad: #b42318;
     --radius: 0.75rem;
     --sidebar: #0c3b3d;
     --sidebar-foreground: #d3e4e1;

@@ -31,8 +31,11 @@ Each question shows the phase that needs its answer. Answered questions say so i
 ## Reports
 
 9. **Which date counts (Phase 5).** Should dashboard periods use the _verification date_ (the day the check was done, as designed), or the date the record was saved?
+    - **Answered 25 December 2026:** the verification date.
 10. **Timezone (Phase 5).** Should reports use US Central time (Lumora's published hours), or India time for the Vasai team?
+    - **Answered 25 December 2026:** US Central time. Working days are Monday to Saturday, and admins can change them in Settings.
 11. **CSV export (Phase 5).** Should employees be able to export CSV files of their own practices' records, or admins only (as designed)?
+    - **Answered 25 December 2026:** admins only. Employees see their own productivity on screen.
 
 ## Data and retention
 

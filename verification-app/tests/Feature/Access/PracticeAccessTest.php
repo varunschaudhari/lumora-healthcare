@@ -34,9 +34,8 @@ class PracticeAccessTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page
                 ->has('practices', 1)
                 ->where('practices.0.id', $mine->id)
-                ->where('counts.practices', 1)
-                ->where('counts.activeEmployees', null)
-                ->where('securityNotices', null));
+                // No staff counts or sign-in security notices: those are for admins.
+                ->where('admin', null));
     }
 
     public function test_another_practice_returns_not_found(): void
@@ -49,7 +48,7 @@ class PracticeAccessTest extends TestCase
         $this->actingAs($employee)->get(route('dashboard', ['practice' => 'not-a-real-id']))->assertNotFound();
         $this->actingAs($employee)->get(route('dashboard', ['practice' => $mine->id]))
             ->assertOk()
-            ->assertInertia(fn (Assert $page) => $page->where('selectedPractice.id', $mine->id));
+            ->assertInertia(fn (Assert $page) => $page->where('filters.practice', $mine->id));
     }
 
     public function test_admins_see_every_practice(): void
@@ -59,7 +58,7 @@ class PracticeAccessTest extends TestCase
         $admin = User::factory()->admin()->create();
 
         $this->actingAs($admin)->get(route('dashboard'))
-            ->assertInertia(fn (Assert $page) => $page->has('practices', 3)->where('counts.activeEmployees', 1));
+            ->assertInertia(fn (Assert $page) => $page->has('practices', 3)->where('admin.activeEmployees', 1));
         $this->actingAs($admin)->get(route('dashboard', ['practice' => $inactive->id]))->assertOk();
     }
 

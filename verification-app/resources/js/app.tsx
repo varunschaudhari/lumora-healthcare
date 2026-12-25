@@ -4,6 +4,7 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 import AccountLayout from '@/layouts/account/layout';
 import AppLayout from '@/layouts/app-layout';
 import AuthLayout from '@/layouts/auth-layout';
+import ReportsLayout from '@/layouts/reports/layout';
 import SettingsLayout from '@/layouts/settings/layout';
 
 const appName = import.meta.env.VITE_APP_NAME || 'Lumora Verification';
@@ -18,6 +19,8 @@ void createInertiaApp({
                 return [AppLayout, AccountLayout];
             case name.startsWith('settings/'):
                 return [AppLayout, SettingsLayout];
+            case name.startsWith('reports/'):
+                return [AppLayout, ReportsLayout];
             default:
                 return AppLayout;
         }
