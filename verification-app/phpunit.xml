@@ -33,6 +33,10 @@
         <env name="DB_URL" value=""/>
         <env name="MAIL_MAILER" value="array"/>
         <env name="QUEUE_CONNECTION" value="sync"/>
+        <!-- Test-only backup key and restore-drill database; never used outside tests. -->
+        <env name="BACKUP_KEY" value="base64:dGVzdC1vbmx5LWJhY2t1cC1rZXktbm90LXJlYWwtMzI="/>
+        <env name="RESTORE_DRILL_DATABASE" value="verification_restore_drill"/>
+        <env name="LUMORA_OPS_EMAIL" value="ops@example.com"/>
         <env name="SESSION_DRIVER" value="array"/>
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>

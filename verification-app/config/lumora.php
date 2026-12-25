@@ -66,6 +66,20 @@ return [
         'keep_raw_days' => 30,
     ],
 
+    'backups' => [
+        // Where backups go. In production: off-site storage covered by a BAA
+        // (configure the disk, then set BACKUP_DISK). Locally: storage/app/backups.
+        'disk' => env('BACKUP_DISK', 'backups'),
+        // A separate secret from APP_KEY, kept in Lumora's password manager.
+        'key' => env('BACKUP_KEY'),
+        'keep_daily' => 35,
+        'keep_monthly' => 12,
+        // The private files to include (already encrypted with APP_KEY).
+        'file_disks' => ['verification_documents', 'verification_pdfs', 'imports'],
+        // Tables saved without their rows: nothing in them needs restoring.
+        'skip_data' => ['sessions', 'cache', 'cache_locks', 'jobs', 'job_batches', 'failed_jobs'],
+    ],
+
     'reports' => [
         // Days that count as working days for "per working day" figures, as ISO
         // weekday numbers (1 = Monday … 7 = Sunday). Admins can change this in
@@ -75,5 +89,9 @@ return [
 
     // Reports and "today" are calculated in this timezone.
     'report_timezone' => env('LUMORA_REPORT_TIMEZONE', 'America/Chicago'),
+
+    // Who is emailed when a nightly job (backup, backup check, purge) fails.
+    // The email holds only the job's error message, never patient information.
+    'ops_email' => env('LUMORA_OPS_EMAIL'),
 
 ];

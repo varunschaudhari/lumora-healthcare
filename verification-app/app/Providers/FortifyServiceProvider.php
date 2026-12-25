@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Actions\Fortify\LoginRateLimiter;
 use App\Actions\Fortify\PreventDisablingTwoFactorAuthentication;
 use App\Actions\Fortify\ResetUserPassword;
+use App\Http\Responses\PasswordResetLinkRequested;
 use App\Models\User;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -15,6 +16,8 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
 use Laravel\Fortify\Actions\DisableTwoFactorAuthentication;
+use Laravel\Fortify\Contracts\FailedPasswordResetLinkRequestResponse;
+use Laravel\Fortify\Contracts\SuccessfulPasswordResetLinkRequestResponse;
 use Laravel\Fortify\Features;
 use Laravel\Fortify\Fortify;
 use Laravel\Fortify\LoginRateLimiter as FortifyLoginRateLimiter;
@@ -31,6 +34,9 @@ class FortifyServiceProvider extends ServiceProvider
 
         // 5 failed sign-ins per email + IP lock that pair out for 15 minutes.
         $this->app->bind(FortifyLoginRateLimiter::class, LoginRateLimiter::class);
+        // One answer to every "forgot password" request, so it can't reveal who has an account.
+        $this->app->bind(FailedPasswordResetLinkRequestResponse::class, PasswordResetLinkRequested::class);
+        $this->app->bind(SuccessfulPasswordResetLinkRequestResponse::class, PasswordResetLinkRequested::class);
     }
 
     /**

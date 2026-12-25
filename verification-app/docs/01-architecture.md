@@ -107,8 +107,8 @@ Tests extract the text of each generated PDF and compare it field by field with 
 cPanel cron runs `php artisan schedule:run` every minute. The scheduler then:
 
 - processes queued jobs for up to 50 seconds (`queue:work --stop-when-empty --max-time=50`), which covers imports and large exports
-- deletes expired sessions, old temporary uploads, and the raw data kept from finished imports after 30 days
-- runs the nightly backup job (see § 13)
+- deletes the raw data kept from finished imports after 30 days (expired sessions are cleared by Laravel as it goes)
+- runs the nightly backup and its check (see § 13)
 
 Everyday actions, such as saving a record or making a single PDF, run straight away without the queue.
 
@@ -171,7 +171,8 @@ The app shares the `lumora-healthcare` repository with the public website, but t
 
 ## 13. Backups and recovery
 
-- **Nightly:** an encrypted `mysqldump` and an archive of the private storage folder, copied off-site to BAA-covered storage. Kept 35 days, plus 12 monthly copies.
+- **Nightly, as built (Phase 7):** `backup:run` writes the database and the private files (attachments, PDFs, imports) into one file, compressed and encrypted with `BACKUP_KEY` (libsodium XChaCha20-Poly1305), at 2:00 a.m. Central. The database dump is written in PHP inside one transaction, so it needs no `mysqldump` on the host and is a consistent snapshot. `backup:verify` checks the file reads back complete at 2:30. Kept 35 days, plus the first backup of each of the last 12 months. Failures are emailed to `LUMORA_OPS_EMAIL`.
+- **Off-site:** each file is also copied to BAA-covered storage; how depends on the host ([runbook § 7.2](11-go-live-runbook.md#72-the-off-site-copy-host-blocked)).
 - **Encryption keys:** `APP_KEY` and the backup key are stored separately from the backups, in Lumora's password manager.
-- **Restore test:** a restore into staging, done every quarter and noted in the runbook.
+- **Restore drill:** `backup:restore` into a separate database on the same server (never the live one, never staging), one week after go-live and then every quarter, logged in the [runbook](11-go-live-runbook.md#8-restore-drill).
 - **The host's own cPanel backups** are a second layer, not the only one.

@@ -197,6 +197,21 @@ One phase at a time. Each phase ends with its tests passing in CI and a short de
 
 ## Phase 7: Security testing, user acceptance and go-live
 
+> **Status (25 December 2026): everything that doesn't need the server is built and tested; all 261 tests pass locally on MariaDB 10.11 and MySQL 8.4. Go-live waits on Lumora.**
+>
+> - **Security review** ([09](09-security-review.md)): a sweep of every route (sign-in, MFA, admin-only, CSRF, rate limits) and tests of the main flows (script and SQL injection, extra form fields, file names, error pages). Three fixes:
+>     - Inertia DevTools is off unless switched on deliberately.
+>     - "Forgot password" no longer reveals whether an account exists.
+>     - Password recovery is limited per visitor.
+> - **Backups:** `backup:run` writes the database and private files into one file encrypted with its own `BACKUP_KEY`, nightly at 2:00 a.m. Central, keeping 35 daily and 12 monthly copies. `backup:verify` checks it at 2:30. `backup:restore` restores into a separate database, never the live one, then compares row counts and checks the server's `APP_KEY` reads the copy. Failures are emailed to `LUMORA_OPS_EMAIL`. Pure PHP, so it needs no `mysqldump` on the host.
+> - **Go-live tools:** `users:invite-admin` invites the first admin on a new server. The queue worker is now on the scheduler, so the server needs one cron line. Composer requires the `sodium`, `zlib` and `pdo_mysql` extensions, so a server missing one fails at deploy.
+> - **Documents:** [UAT scenarios](10-uat-scenarios.md) for Lumora's testers, with a sign-off table, and the [go-live runbook](11-go-live-runbook.md): server setup, key handling, backups, the restore drill and its log, disaster recovery, monitoring, the sheets migration, the parallel run and rollback.
+> - **Waiting on Lumora:**
+>     1. Host details ([open question 1](08-open-questions.md)), then staging, its deploy workflow and the off-site backup copy.
+>     2. Signed BAAs with the host and the backup storage provider.
+>     3. UAT on staging and its written sign-off.
+>     4. The restore drill on staging, then production set-up and go-live.
+
 **Build and check**
 
 1. **Security review:** headers, CSP, CSRF, access rules on every route, file access, dependency audit, and an OWASP-style test of the main flows.

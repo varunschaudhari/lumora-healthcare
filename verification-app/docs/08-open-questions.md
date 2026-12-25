@@ -49,3 +49,11 @@ Each question shows the phase that needs its answer. Answered questions say so i
 15. **Google Sheets samples (Phase 6).** Please share the **column headers** of each sheet type, with fake or blank rows only, and list the sheets to migrate. The column mapping and validation are built from these.
     - **Built generically, 25 December 2026:** common header names are recognised and an admin can match any column by hand. The real headers are still welcome, to add to the suggestions.
 16. **Practice users later (no phase yet).** Will practices ever need their own login to view their records? The design leaves room for it, but it isn't planned.
+
+## Go-live
+
+17. **Password manager (Phase 7).** Which password manager does Lumora use, and which two people can open the entry holding the app's keys? Losing `APP_KEY` makes encrypted patient data unreadable for good, backups included ([runbook § 3](11-go-live-runbook.md#3-keys-and-secrets)).
+18. **Alerts (Phase 7).** Which email address should be told when a nightly backup fails or the app goes down? It receives error messages only, never patient information.
+19. **Acceptance testing (Phase 7).** Who tests on staging, and who signs the UAT sign-off ([UAT scenarios](10-uat-scenarios.md#sign-off))? The table suggests the operations lead, the verification team lead and the admin who manages accounts.
+20. **Off-site backup storage (Phase 7).** Where should the nightly encrypted backups be copied? The provider needs a BAA. It may be the host's own off-site backup, or cloud storage such as Amazon S3 under the AWS BAA.
+21. **The old sheets (Phase 7).** After the two-week parallel run, how long should the archived Google Sheets be kept, and is Lumora's Google Workspace covered by Google's BAA meanwhile?

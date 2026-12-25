@@ -2,7 +2,7 @@
 
 A secure web application for Lumora Healthcare LLP that replaces the Google Sheets used for dental insurance verification. It keeps every verification in one place, separated by dental practice, with short and full forms, PDFs, universal search, dashboards and employee productivity reports.
 
-**Status: Phases 1 to 6 built and tested.**
+**Status: Phases 1 to 6 built and tested. Phase 7's security review, backups and go-live documents are done; going live waits on the host, the BAA and Lumora's acceptance testing.**
 
 - **Phase 1:** sign-in with mandatory MFA, practice-level access, staff and practice management, insurance companies and the audit log.
 - **Phase 2:** the short and full verification forms, patient matching, statuses with history, editing rules, re-verify and encrypted attachments.
@@ -10,8 +10,9 @@ A secure web application for Lumora Healthcare LLP that replaces the Google Shee
 - **Phase 4:** the universal search over every field in the plan, filters and sorting, and each patient's verification history.
 - **Phase 5:** the live dashboard, and the employee productivity, monthly summary, insurance company and failure reason reports, with CSV and PDF downloads for admins.
 - **Phase 6:** importing verifications from spreadsheets (.xlsx or .csv): column matching, a row-by-row check, decisions for possible duplicate patients, batched imports that can be resumed, and an error report.
+- **Phase 7:** a security review with three fixes, nightly encrypted backups with an automatic check and a restore drill, acceptance-test scenarios for Lumora's staff, and the go-live runbook.
 
-The staging deploy waits for the host details in [open question 1](docs/08-open-questions.md). See the [implementation plan](docs/07-implementation-plan.md#phase-6-google-sheets-migration-and-import).
+Staging, production and the staging deploy workflow wait for the host details in [open question 1](docs/08-open-questions.md). See the [implementation plan](docs/07-implementation-plan.md#phase-7-security-testing-user-acceptance-and-go-live).
 
 This folder is part of the `lumora-healthcare` repository, next to the public website in [`../website/`](../website/README.md). Nothing in this folder is ever uploaded to the website. **The repository is public**, so never commit secrets, `.env` files or any real patient data.
 
@@ -27,6 +28,9 @@ This folder is part of the `lumora-healthcare` repository, next to the public we
 | 6   | [Wireframes](docs/06-wireframes.md)                        | Screen-by-screen notes for the clickable mockup                                                                  |
 | 7   | [Implementation plan](docs/07-implementation-plan.md)      | The seven phases, their tasks and the tests each phase must pass                                                 |
 | 8   | [Open questions](docs/08-open-questions.md)                | Decisions needed from Lumora, and the answers so far                                                             |
+| 9   | [Security review](docs/09-security-review.md)              | What was checked, the results, what was fixed, and the checks left for the server                                |
+| 10  | [UAT scenarios](docs/10-uat-scenarios.md)                  | Acceptance tests for Lumora's staff on staging, with the sign-off table                                          |
+| 11  | [Go-live runbook](docs/11-go-live-runbook.md)              | Server setup, keys, backups and the restore drill, recovery, monitoring, moving the sheets in, and rollback      |
 
 **Clickable mockup** of all main screens, with fake sample data: <https://claude.ai/artifact/3voDCc6GiXGQC8KGRBy4n3>
 
@@ -68,6 +72,8 @@ docker compose run --rm app npm ci
 docker compose run --rm app php artisan key:generate
 # A second secret, for searching encrypted dates of birth and member IDs:
 docker compose run --rm app php -r "echo 'BLIND_INDEX_KEY='.base64_encode(random_bytes(32)).PHP_EOL;" >> .env
+# A third, for encrypting backups (only needed to try php artisan backup:run locally):
+docker compose run --rm app php -r "echo 'BACKUP_KEY=base64:'.base64_encode(random_bytes(32)).PHP_EOL;" >> .env
 docker compose up -d                                   # app, MariaDB, Mailpit
 docker compose exec app php artisan migrate --seed     # tables + fake demo data
 docker compose exec app npm run build                  # front-end assets
@@ -78,12 +84,13 @@ docker compose exec app npm run build                  # front-end assets
 - **Demo accounts:** `demo.admin@example.com` (admin), and `a.patel@example.com`, `j.moreno@example.com`, `s.iyer@example.com` (employees), all with the password `demo-password-123`. At first sign-in each one sets up an authenticator app.
 - **Demo verifications:** six records in every status, plus about four months of earlier ones so the dashboard and reports have figures to show. All are for made-up patients whose last names are Sample, Example, Placeholder or Demo.
 - **Live front-end reloading while editing:** `docker compose --profile frontend up -d vite`
-- **Imports run on the queue.** Locally, process them with `docker compose exec app php artisan queue:work --stop-when-empty`. On the server, a cron job runs `php artisan schedule:run` every minute and `php artisan queue:work --stop-when-empty --max-time=50` (see [Architecture § 8](docs/01-architecture.md#8-background-work-on-shared-hosting)).
+- **Database created before Phase 7?** The backup tests need one more grant, which new databases get from `docker/db/init.sql`. Run once: `docker compose exec db mariadb -uroot -plocal-root-only -e "GRANT ALL PRIVILEGES ON verification_restore_drill.* TO 'verification'@'%';"`
+- **Imports run on the queue.** Locally, process them with `docker compose exec app php artisan queue:work --stop-when-empty`. On the server, one cron job runs `php artisan schedule:run` every minute; the scheduler then works the queue for up to 50 seconds (see [Architecture § 8](docs/01-architecture.md#8-background-work-on-shared-hosting)).
 
 ### Checks
 
 ```sh
-docker compose exec app php artisan test           # 233 tests, on the MariaDB test database
+docker compose exec app php artisan test           # 261 tests, on the MariaDB test database
 docker compose exec app vendor/bin/pint --test     # PHP code style
 docker compose exec app vendor/bin/phpstan analyse --memory-limit=1G
 docker compose exec app npm run check              # front-end lint and formatting

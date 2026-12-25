@@ -50,6 +50,17 @@ return [
             'report' => false,
         ],
 
+        // Local backups (development, and a first copy on the server). Production
+        // backups go to off-site storage covered by a BAA: set BACKUP_DISK.
+        'backups' => [
+            'driver' => 'local',
+            'root' => storage_path('app/backups'),
+            'visibility' => 'private',
+            'serve' => false,
+            'throw' => true,
+            'report' => false,
+        ],
+
         // Uploaded spreadsheets for import, encrypted, deleted 30 days after the import finishes.
         'imports' => [
             'driver' => 'local',
