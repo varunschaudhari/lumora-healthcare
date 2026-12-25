@@ -94,6 +94,9 @@ Mark each step: ✅ Pass, ❌ Fail (with a note), or ⚠️ Passed but confusing
 | H4  | Save a verification as Failed with "Insurance company unavailable"                                               | **Retry on** is filled in with the next working day; on that day it comes back to the worklist                                                               |        |
 | H5  | Use **Retry** on it                                                                                              | A new verification opens with the patient, insurance and date of service filled in, marked attempt 2; the failed one stays as it was and leaves the worklist |        |
 | H6  | Save a Failed verification with "Member ID mismatch" and no retry date                                           | It's listed under **Waiting for practice**, not under Mine                                                                                                   |        |
+| H7  | As an employee, Worklist → **Import a schedule**: upload a made-up appointment list for one of your practices    | The columns are matched; rows without a birth date or with a past appointment are listed as errors                                                           |        |
+| H8  | Decide any possible duplicate patients, then create the pending verifications                                    | Each appointment is a Pending verification under **Unassigned**, due 2 working days before it                                                                |        |
+| H9  | Upload the next week's schedule, overlapping the first                                                           | Appointments that already have a verification for that date are left out and counted, not created again                                                      |        |
 
 ## Sign-off
 

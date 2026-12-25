@@ -1,5 +1,5 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { FilePlus2, RotateCcw } from 'lucide-react';
+import { CalendarPlus, FilePlus2, RotateCcw } from 'lucide-react';
 import { Fragment } from 'react';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
@@ -18,6 +18,7 @@ import { DueLabel, weekday } from '@/components/worklist/due-label';
 import { cn } from '@/lib/utils';
 import { formatDate } from '@/lib/verification';
 import { worklist } from '@/routes';
+import { index as schedulesIndex } from '@/routes/schedules';
 import { create, edit, show } from '@/routes/verifications';
 import type { Paginated } from '@/types/verification';
 import type {
@@ -99,12 +100,26 @@ export default function Worklist({
                 title="Worklist"
                 description="What to do next, most urgent first. A verification is due a set number of working days before its date of service (Settings)."
                 actions={
-                    <Button asChild>
-                        <Link href={create()}>
-                            <FilePlus2 className="size-4" aria-hidden="true" />
-                            New verification
-                        </Link>
-                    </Button>
+                    <>
+                        <Button asChild variant="outline">
+                            <Link href={schedulesIndex()}>
+                                <CalendarPlus
+                                    className="size-4"
+                                    aria-hidden="true"
+                                />
+                                Import a schedule
+                            </Link>
+                        </Button>
+                        <Button asChild>
+                            <Link href={create()}>
+                                <FilePlus2
+                                    className="size-4"
+                                    aria-hidden="true"
+                                />
+                                New verification
+                            </Link>
+                        </Button>
+                    </>
                 }
             />
 

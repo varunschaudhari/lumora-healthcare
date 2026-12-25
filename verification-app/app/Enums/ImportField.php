@@ -259,15 +259,36 @@ enum ImportField: string
      *
      * @return list<array{value: string, label: string}>
      */
-    public static function optionsFor(string $formType): array
+    public static function optionsFor(string $formType, ImportKind $kind = ImportKind::History): array
     {
         $options = [];
         foreach (self::cases() as $field) {
-            if ($formType === 'full' || ! $field->fullFormOnly()) {
+            if ($field->allowedFor($formType, $kind)) {
                 $options[] = ['value' => $field->value, 'label' => $field->label()];
             }
         }
 
         return $options;
     }
+
+    /**
+     * Whether a column can be imported into this field. A schedule creates
+     * Pending verifications, so it only takes who the patient is, their
+     * insurance and the appointment: nothing about an outcome.
+     */
+    public function allowedFor(string $formType, ImportKind $kind): bool
+    {
+        if ($kind === ImportKind::Schedule) {
+            return in_array($this, self::SCHEDULE_FIELDS, true);
+        }
+
+        return $formType === 'full' || ! $this->fullFormOnly();
+    }
+
+    private const SCHEDULE_FIELDS = [
+        self::PatientName, self::PatientFirstName, self::PatientLastName, self::PracticePatientId, self::PatientDob,
+        self::DateOfService, self::Relationship, self::SubscriberName, self::SubscriberFirstName, self::SubscriberLastName,
+        self::SubscriberDob, self::InsuranceCompany, self::PlanName, self::MemberId, self::GroupName, self::GroupNumber,
+        self::PayerId, self::Remarks,
+    ];
 }

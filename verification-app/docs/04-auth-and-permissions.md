@@ -64,7 +64,8 @@ sequenceDiagram
 | Dashboard                                              | All practices, all employees                                                       | Assigned practices; the employee table shows only their own row |
 | Reports                                                | All                                                                                | Their own productivity only                                     |
 | Employees page (invite, assign, deactivate, reset MFA) | Yes                                                                                | No                                                              |
-| Settings (practices, payers, import, security)         | Yes                                                                                | No                                                              |
+| Settings (practices, payers, history import, security) | Yes                                                                                | No                                                              |
+| Import an appointment schedule                         | Any practice                                                                       | Assigned practices                                              |
 | Export CSV                                             | Yes                                                                                | No (open question 11, answered)                                 |
 | View the audit log                                     | Yes                                                                                | No                                                              |
 

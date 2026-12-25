@@ -164,7 +164,7 @@ Check constraints:
 
 ### Import, audit and settings
 
-**`imports`**: `id`, `client_id`, `uploaded_by`, `original_filename`, `storage_path`, `file_sha256` (warns when the same file is uploaded twice), `sheet_name`, `form_type`, `status` (`uploaded` \| `mapped` \| `validated` \| `importing` \| `completed` \| `failed` \| `cancelled`), `column_mapping` (JSON), `total_rows`, `valid_rows`, `duplicate_rows`, `error_rows`, `imported_rows`, `started_at`, `finished_at`, timestamps.
+**`imports`**: `id`, `client_id`, `kind` (`history` \| `schedule`, added in Phase 9: past verifications, or a practice's appointments as Pending verifications), `uploaded_by`, `original_filename`, `storage_path`, `file_sha256` (warns when the same file is uploaded twice), `sheet_name`, `form_type`, `status` (`uploaded` \| `mapped` \| `validated` \| `importing` \| `completed` \| `failed` \| `cancelled`), `column_mapping` (JSON), `total_rows`, `valid_rows`, `duplicate_rows`, `error_rows`, `imported_rows`, `started_at`, `finished_at`, timestamps.
 
 As built, an import's `status` is `uploaded` \| `checking` \| `checked` \| `importing` \| `completed` \| `failed` \| `cancelled`. It also has `started_by`, `sheets` (the workbook's sheet names), `problem` (why a check failed, never patient data), `headers`, `findings` (unknown employee and insurance company names, with counts), `skipped_rows`, `checked_at` and `raw_purged_at`. `verification_records (client_id, import_id)` references `imports (client_id, id)`.
 

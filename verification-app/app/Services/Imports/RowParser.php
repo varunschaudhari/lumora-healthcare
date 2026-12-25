@@ -4,6 +4,7 @@ namespace App\Services\Imports;
 
 use App\Enums\FailureReason;
 use App\Enums\ImportField;
+use App\Enums\ImportKind;
 use App\Enums\Relationship;
 use App\Enums\VerificationStatus;
 use App\Models\Import;
@@ -24,6 +25,11 @@ use Carbon\Exceptions\InvalidFormatException;
  *   given, Completed if an eligibility result is given, otherwise Pending.
  * - An employee name matching a staff account (ignoring case) is credited;
  *   an unknown name leaves the employee blank and is listed in the summary.
+ *
+ * An appointment schedule (Lumora's answers, 26 December 2026) makes each row
+ * a Pending verification: the patient's name, date of birth and an
+ * appointment from today on are required; insurance and member ID may be
+ * filled in later. Nothing about an outcome is read.
  */
 final class RowParser
 {
@@ -56,7 +62,7 @@ final class RowParser
      * @param  list<string>  $headers
      * @return list<string|null>
      */
-    public static function suggest(array $headers, string $formType): array
+    public static function suggest(array $headers, string $formType, ImportKind $kind = ImportKind::History): array
     {
         $taken = [];
         $suggestions = [];
@@ -65,7 +71,7 @@ final class RowParser
             $normalised = ImportField::normalise($header);
             $match = null;
             foreach (ImportField::cases() as $field) {
-                if (isset($taken[$field->value]) || ($field->fullFormOnly() && $formType !== 'full')) {
+                if (isset($taken[$field->value]) || ! $field->allowedFor($formType, $kind)) {
                     continue;
                 }
                 if ($normalised !== '' && ($normalised === ImportField::normalise($field->label()) || in_array($normalised, $field->synonyms(), true))) {
@@ -88,7 +94,7 @@ final class RowParser
      * @param  array<int|string, string|null>  $mapping  column index => field
      * @return list<string>
      */
-    public static function mappingProblems(array $mapping): array
+    public static function mappingProblems(array $mapping, ImportKind $kind = ImportKind::History): array
     {
         $fields = array_values(array_filter($mapping));
         $problems = [];
@@ -105,9 +111,13 @@ final class RowParser
         } elseif (! $has(ImportField::PatientName) && ! ($has(ImportField::PatientFirstName) && $has(ImportField::PatientLastName))) {
             $problems[] = 'Choose the column with the patient’s name (one column, or first and last name columns).';
         }
-        foreach ([ImportField::PatientDob, ImportField::InsuranceCompany, ImportField::MemberId, ImportField::VerificationDate] as $required) {
-            if (! $has($required)) {
-                $problems[] = 'Choose the column with the '.lcfirst($required->label()).'.';
+        $required = $kind === ImportKind::Schedule
+            // A schedule needs who the patient is and the appointment; insurance can be filled in later.
+            ? [ImportField::PatientDob, ImportField::DateOfService]
+            : [ImportField::PatientDob, ImportField::InsuranceCompany, ImportField::MemberId, ImportField::VerificationDate];
+        foreach ($required as $field) {
+            if (! $has($field)) {
+                $problems[] = 'Choose the column with the '.lcfirst($field->label()).'.';
             }
         }
 
@@ -168,22 +178,33 @@ final class RowParser
             'remarks' => $text(ImportField::Remarks),
         ];
 
+        $schedule = $import->kind === ImportKind::Schedule;
+
         // Required for every imported verification (it is never a draft).
-        foreach ([
-            [ImportField::PatientFirstName, $first], [ImportField::PatientLastName, $last],
-            [ImportField::PatientDob, $data['patient_dob']], [ImportField::MemberId, $data['member_id']],
-            [ImportField::VerificationDate, $data['verification_date']],
-        ] as [$field, $current]) {
+        $required = $schedule
+            ? [[ImportField::PatientFirstName, $first], [ImportField::PatientLastName, $last],
+                [ImportField::PatientDob, $data['patient_dob']], [ImportField::DateOfService, $data['date_of_service']]]
+            : [[ImportField::PatientFirstName, $first], [ImportField::PatientLastName, $last],
+                [ImportField::PatientDob, $data['patient_dob']], [ImportField::MemberId, $data['member_id']],
+                [ImportField::VerificationDate, $data['verification_date']]];
+        foreach ($required as [$field, $current]) {
             if ($current === null && ! $row->hasError($field)) {
                 $row->error($field, 'is missing');
             }
+        }
+
+        // A schedule is for appointments still to come.
+        if ($schedule && $data['date_of_service'] !== null && $data['date_of_service'] < $this->today->toDateString()) {
+            $row->error(ImportField::DateOfService, 'is in the past');
         }
 
         // Insurance company: by name or a known other name.
         $payerName = $text(ImportField::InsuranceCompany);
         $data['insurance_company_id'] = null;
         if ($payerName === null) {
-            $row->error(ImportField::InsuranceCompany, 'is missing');
+            if (! $schedule) {
+                $row->error(ImportField::InsuranceCompany, 'is missing');
+            }
         } elseif (($id = $this->payers[InsuranceCompany::normalize($payerName)] ?? null) !== null) {
             $data['insurance_company_id'] = $id;
         } else {
@@ -206,7 +227,17 @@ final class RowParser
         if ($data['failure_reason'] === FailureReason::Other->value && $data['failure_comment'] === null) {
             $data['failure_comment'] = $failureText;
         }
-        $data['status'] = $this->status($row, $text(ImportField::Status), $data);
+        $data['status'] = $schedule ? VerificationStatus::Pending->value : $this->status($row, $text(ImportField::Status), $data);
+        if ($schedule) {
+            // An appointment to verify: nothing has happened yet.
+            $row->employeeId = null;
+            $row->unknownEmployee = null;
+            foreach (['verification_date', 'eligibility_status', 'effective_date', 'termination_date', 'individual_deductible',
+                'remaining_individual_deductible', 'annual_maximum', 'remaining_annual_maximum', 'failure_reason',
+                'failure_comment', 'reference_number', 'rep_name', 'call_reference_number'] as $outcome) {
+                $data[$outcome] = null;
+            }
+        }
 
         if ($import->form_type->value === 'full') {
             $data['family_deductible'] = $this->money($row, ImportField::FamilyDeductible, $value);

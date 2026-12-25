@@ -43,6 +43,7 @@ class RouteSecurityTest extends TestCase
         'two-factor.login.store', 'invitation.show', 'invitation.store', 'password.confirm.store', 'account.password.update',
         'verifications.patient-matches', 'verifications.documents.store', 'verifications.pdf.latest', 'search',
         'reports.download', 'settings.imports.store', 'settings.imports.start', 'settings.imports.resume',
+        'schedules.store', 'schedules.start', 'schedules.resume',
     ];
 
     /**

@@ -16,6 +16,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\PatientController;
 use App\Http\Controllers\PatientMatchController;
 use App\Http\Controllers\ReportController;
+use App\Http\Controllers\ScheduleController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\VerificationAssignmentController;
 use App\Http\Controllers\VerificationController;
@@ -51,6 +52,23 @@ Route::middleware('auth')->group(function () {
         Route::post('verifications/{verification}/claim', [VerificationAssignmentController::class, 'claim'])->name('verifications.claim');
         Route::post('verifications/{verification}/release', [VerificationAssignmentController::class, 'release'])->name('verifications.release');
         Route::put('verifications/{verification}/assignee', [VerificationAssignmentController::class, 'assign'])->name('verifications.assign');
+
+        // Appointment schedules: each appointment becomes a Pending verification on the worklist.
+        // Staff import for their own practices (others are "not found"), admins for any.
+        Route::prefix('schedules')->name('schedules.')->controller(ScheduleController::class)->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('create', 'create')->name('create');
+            Route::post('/', 'store')->middleware('throttle:10,1')->name('store');
+            Route::get('{import}', 'show')->name('show');
+            Route::put('{import}/sheet', 'sheet')->name('sheet');
+            Route::put('{import}/mapping', 'mapping')->name('mapping');
+            Route::put('{import}/payers', 'payers')->name('payers');
+            Route::put('{import}/duplicates', 'duplicates')->name('duplicates');
+            Route::post('{import}/start', 'start')->middleware('throttle:10,1')->name('start');
+            Route::post('{import}/resume', 'resume')->middleware('throttle:10,1')->name('resume');
+            Route::post('{import}/cancel', 'cancel')->name('cancel');
+            Route::get('{import}/errors', 'errorReport')->name('errors');
+        });
 
         // Verifications. Records from practices the user can't see are "not found" (404).
         Route::post('verifications/patient-matches', PatientMatchController::class)

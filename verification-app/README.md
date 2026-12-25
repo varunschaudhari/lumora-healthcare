@@ -2,7 +2,7 @@
 
 A secure web application for Lumora Healthcare LLP that replaces the Google Sheets used for dental insurance verification. It keeps every verification in one place, separated by dental practice, with short and full forms, PDFs, universal search, dashboards and employee productivity reports.
 
-**Status: Phases 1 to 6 and 8 built and tested. Phase 7's security review, backups and go-live documents are done; going live waits on the host, the BAA and Lumora's acceptance testing.**
+**Status: Phases 1 to 6, 8 and 9 built and tested. Phase 7's security review, backups and go-live documents are done; going live waits on the host, the BAA and Lumora's acceptance testing.**
 
 - **Phase 1:** sign-in with mandatory MFA, practice-level access, staff and practice management, insurance companies and the audit log.
 - **Phase 2:** the short and full verification forms, patient matching, statuses with history, editing rules, re-verify and encrypted attachments.
@@ -12,6 +12,7 @@ A secure web application for Lumora Healthcare LLP that replaces the Google Shee
 - **Phase 6:** importing verifications from spreadsheets (.xlsx or .csv): column matching, a row-by-row check, decisions for possible duplicate patients, batched imports that can be resumed, and an error report.
 - **Phase 7:** a security review with three fixes, nightly encrypted backups with an automatic check and a restore drill, acceptance-test scenarios for Lumora's staff, and the go-live runbook.
 - **Phase 8:** the worklist: due dates before each appointment, claiming and assigning work, and failed verifications coming back for a retry.
+- **Phase 9:** importing a practice's appointment schedule: each appointment becomes a Pending verification on the worklist.
 
 Staging, production and the staging deploy workflow wait for the host details in [open question 1](docs/08-open-questions.md). See the [implementation plan](docs/07-implementation-plan.md#phase-7-security-testing-user-acceptance-and-go-live).
 
@@ -63,6 +64,10 @@ This folder is part of the `lumora-healthcare` repository, next to the public we
     - Admins assign work; staff claim unassigned work in their practices and hand it back.
     - Retrying a failed verification creates a new linked record, so the failure stays in history and reports.
     - Saving as Failed suggests a retry date (next working day for "Insurance company unavailable"), which staff can change.
+- **Schedule import (26 December 2026):**
+    - Admins and staff (for their own practices) import schedules; history imports stay admin-only.
+    - An appointment that already has a verification for that patient and date isn't requested again.
+    - New Pending verifications are unassigned; name, birth date and appointment date are required.
 - **Go-live blocker:** real patient information must not be stored until the hosting provider (and any backup provider) has signed a HIPAA Business Associate Agreement. Shared cPanel hosting usually can't meet this. See [Architecture § 9](docs/01-architecture.md#9-hipaa-and-the-hosting-go-live-blocker).
 
 ## Running it locally
@@ -96,7 +101,7 @@ docker compose exec app npm run build                  # front-end assets
 ### Checks
 
 ```sh
-docker compose exec app php artisan test           # 277 tests, on the MariaDB test database
+docker compose exec app php artisan test           # 282 tests, on the MariaDB test database
 docker compose exec app vendor/bin/pint --test     # PHP code style
 docker compose exec app vendor/bin/phpstan analyse --memory-limit=1G
 docker compose exec app npm run check              # front-end lint and formatting

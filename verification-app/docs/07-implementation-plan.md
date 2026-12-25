@@ -247,6 +247,29 @@ One phase at a time. Each phase ends with its tests passing in CI and a short de
 - Assigning doesn't interrupt someone editing the record.
 - A failed verification with a retry date comes back until a retry follows it up; the retry is the next attempt and keeps the date of service; a retry date is cleared when the record stops being Failed.
 
+## Phase 9: Appointment schedule import
+
+> **Status (26 December 2026): built; all 282 tests pass locally on MariaDB 10.11 and MySQL 8.4.**
+>
+> - **Lumora's answers used:**
+>     - **Admins and staff** import schedules: staff for their own practices, from the Worklist (Import a schedule). History imports stay admin-only under Settings.
+>     - An appointment is **left out when the patient already has a verification for that date of service**; every other appointment gets one.
+>     - The new Pending verifications are **unassigned**, for staff to claim or an admin to assign.
+>     - **Patient name, date of birth and appointment date** are required; insurance and member ID are optional and can be filled in later.
+> - **Built:** an import `kind` (history or schedule) on the existing import steps, so schedules reuse the upload, column matching, row check, insurance name matching and duplicate-patient decisions (nothing merged without a decision).
+>     - A schedule only offers patient, subscriber, insurance and appointment columns; nothing about an outcome.
+>     - Each good row becomes a Pending verification, due before the appointment, on the worklist's Unassigned tab.
+>     - Appointments in the past are errors.
+>     - Schedules have their own pages (Schedules, Import a schedule) outside Settings, and each kind's routes only open their own kind of import.
+
+**Tests that pass**
+
+- A schedule's good rows become unassigned Pending verifications with the right date of service and due date; missing birth dates, past appointments and unknown insurance names are errors; insurance can be missing.
+- An appointment that already has a verification for that date, or appears twice in the file, isn't created again, and is counted.
+- Possible duplicate patients still need a decision.
+- Outcome columns aren't offered for a schedule.
+- Staff import only for their own practices; other practices' schedules are not found; history and schedule imports never open through each other's pages.
+
 ## What Phase 1 still needs
 
 1. **Host details** (open question 1), so the staging deploy workflow can be written and tested against the real server.

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\FormType;
+use App\Enums\ImportKind;
 use App\Enums\ImportStatus;
 use App\Models\Concerns\BelongsToClient;
 use Carbon\CarbonImmutable;
@@ -18,6 +19,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  *
  * @property string $id
  * @property string $client_id
+ * @property ImportKind $kind
  * @property string $uploaded_by
  * @property string|null $started_by
  * @property string $original_filename
@@ -55,6 +57,11 @@ class Import extends Model
     protected $guarded = ['id'];
 
     /**
+     * @var array<string, mixed>
+     */
+    protected $attributes = ['kind' => 'history'];
+
+    /**
      * @var list<string>
      */
     protected $hidden = ['storage_path'];
@@ -65,6 +72,7 @@ class Import extends Model
     protected function casts(): array
     {
         return [
+            'kind' => ImportKind::class,
             'form_type' => FormType::class,
             'status' => ImportStatus::class,
             'sheets' => 'array',

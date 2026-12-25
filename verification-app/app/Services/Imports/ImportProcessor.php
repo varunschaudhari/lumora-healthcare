@@ -4,6 +4,7 @@ namespace App\Services\Imports;
 
 use App\Actions\Verifications\ImportContext;
 use App\Actions\Verifications\SaveVerification;
+use App\Enums\ImportKind;
 use App\Enums\ImportResolution;
 use App\Enums\ImportRowStatus;
 use App\Enums\ImportStatus;
@@ -11,6 +12,7 @@ use App\Models\Import;
 use App\Models\ImportRow;
 use App\Models\Patient;
 use App\Models\User;
+use App\Models\VerificationRecord;
 use App\Services\Audit\AuditLogger;
 use App\Services\Verifications\PatientMatcher;
 use Carbon\CarbonImmutable;
@@ -27,7 +29,9 @@ use Illuminate\Validation\ValidationException;
  *    that may be an existing patient wait for an admin's decision.
  * 3. importBatch: create the verifications, a batch per transaction. A
  *    row is marked imported in the same transaction as its verification,
- *    so a resumed or repeated batch never imports a row twice.
+ *    so a resumed or repeated batch never imports a row twice. For an
+ *    appointment schedule each row is a Pending verification, left out when
+ *    the patient already has a verification for that date of service.
  * 4. purgeRaw: 30 days after an import finishes, delete the file and the
  *    rows' raw values.
  */
@@ -301,12 +305,25 @@ final class ImportProcessor
 
                 $patientId = $row->resolved_patient_id ?? ($row->patient_key !== null ? ($created[$row->patient_key] ?? null) : null);
                 $data = $parsed->data + ($patientId !== null ? ['patient_id' => $patientId] : ['create_new_patient' => true]);
+                $schedule = $locked->kind === ImportKind::Schedule;
+
+                // Schedules overlap: an appointment that already has a verification isn't requested again.
+                if ($schedule && $patientId !== null && VerificationRecord::query()
+                    ->where('client_id', $locked->client_id)
+                    ->where('patient_id', $patientId)
+                    ->whereDate('date_of_service', (string) $data['date_of_service'])
+                    ->exists()) {
+                    $row->forceFill(['status' => ImportRowStatus::AlreadyRequested])->save();
+
+                    continue;
+                }
 
                 try {
                     $record = $this->save->handle($actor, $data, null, new ImportContext(
                         $locked->id,
                         $parsed->employeeId,
-                        self::happenedAt((string) $data['verification_date']),
+                        // A schedule's verification hasn't happened yet: it's requested now.
+                        $schedule ? CarbonImmutable::now() : self::happenedAt((string) $data['verification_date']),
                     ));
                 } catch (ValidationException $e) {
                     $row->forceFill(['status' => ImportRowStatus::Error, 'errors' => self::errorsFrom($e)])->save();
@@ -361,7 +378,16 @@ final class ImportProcessor
             'imported' => $import->imported_rows,
             'errors' => $import->error_rows,
             'skipped' => $import->skipped_rows,
+            ...($import->kind === ImportKind::Schedule ? ['already_requested' => $this->alreadyRequested($import)] : []),
         ], User::query()->find($import->started_by));
+    }
+
+    /**
+     * Schedule rows left out because the appointment already had a verification.
+     */
+    public function alreadyRequested(Import $import): int
+    {
+        return ImportRow::query()->where('import_id', $import->id)->where('status', ImportRowStatus::AlreadyRequested->value)->count();
     }
 
     /**
