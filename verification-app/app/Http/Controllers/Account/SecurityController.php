@@ -12,8 +12,8 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * A staff member's own password and two-factor recovery codes. Two-factor
- * itself can't be switched off.
+ * A staff member's own password and two-factor recovery codes. Once set up,
+ * two-factor can't be switched off (an admin can reset it).
  */
 class SecurityController extends Controller
 {
@@ -24,6 +24,7 @@ class SecurityController extends Controller
         return Inertia::render('account/security', [
             'passwordRules' => Password::defaults()->toPasswordRulesString(),
             'twoFactorEnabled' => $request->user()->hasEnabledTwoFactorAuthentication(),
+            'mfaRequired' => (bool) config('lumora.mfa_required'),
         ]);
     }
 

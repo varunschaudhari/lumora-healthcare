@@ -12,9 +12,14 @@ import { edit } from '@/routes/account/security';
 type Props = {
     passwordRules: string;
     twoFactorEnabled: boolean;
+    mfaRequired: boolean;
 };
 
-export default function Security({ passwordRules, twoFactorEnabled }: Props) {
+export default function Security({
+    passwordRules,
+    twoFactorEnabled,
+    mfaRequired,
+}: Props) {
     const passwordInput = useRef<HTMLInputElement>(null);
     const currentPasswordInput = useRef<HTMLInputElement>(null);
 
@@ -114,7 +119,11 @@ export default function Security({ passwordRules, twoFactorEnabled }: Props) {
                     <Heading
                         variant="small"
                         title="Two-factor sign-in"
-                        description="Required for every Lumora account."
+                        description={
+                            mfaRequired
+                                ? 'Required for every Lumora account.'
+                                : 'Optional: once on, each sign-in also asks for a code from your phone.'
+                        }
                     />
                     <ManageTwoFactor twoFactorEnabled={twoFactorEnabled} />
                 </div>

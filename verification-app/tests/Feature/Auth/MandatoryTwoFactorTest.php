@@ -25,6 +25,30 @@ class MandatoryTwoFactorTest extends TestCase
         }
     }
 
+    public function test_when_mfa_is_optional_the_app_opens_without_it(): void
+    {
+        config(['lumora.mfa_required' => false]);
+        $user = User::factory()->admin()->withoutTwoFactor()->create();
+
+        foreach ([route('dashboard'), route('employees.index'), route('settings.practices.index'), route('account.profile.edit')] as $url) {
+            $this->actingAs($user)->get($url)->assertOk();
+        }
+
+        $this->actingAs($user)->withConfirmedPassword()->get(route('account.security.edit'))
+            ->assertInertia(fn (Assert $page) => $page->where('mfaRequired', false)->where('twoFactorEnabled', false));
+        $this->actingAs($user)->get(route('settings.security'))
+            ->assertInertia(fn (Assert $page) => $page->where('policy.mfaRequired', false));
+    }
+
+    public function test_mfa_is_required_unless_switched_off(): void
+    {
+        $this->assertTrue(config('lumora.mfa_required'));
+
+        $user = User::factory()->admin()->create();
+        $this->actingAs($user)->get(route('settings.security'))
+            ->assertInertia(fn (Assert $page) => $page->where('policy.mfaRequired', true));
+    }
+
     public function test_the_setup_page_opens_without_mfa(): void
     {
         $user = User::factory()->withoutTwoFactor()->create();

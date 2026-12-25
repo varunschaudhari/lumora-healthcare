@@ -60,6 +60,7 @@ These can't be checked until the host is chosen and staging exists; each is in t
 - [ ] **HIPAA BAA signed** with the host and with the off-site backup storage. Until then, fake data only.
 - [ ] **HTTPS everywhere** (AutoSSL or similar), with `SESSION_SECURE_COOKIE=true` so cookies only travel over HTTPS. HSTS is sent automatically over HTTPS.
 - [ ] **`APP_ENV=production` and `APP_DEBUG=false`**, so error pages show nothing of the code or data.
+- [ ] **`LUMORA_MFA_REQUIRED=true`** (or left out), so everyone must use an authenticator app.
 - [ ] **A database user with only the privileges the app needs** on its own database (no global privileges, no access to other databases).
 - [ ] **MFA on the cPanel account**, and on the GitHub accounts with access to the repository.
 - [ ] **A dynamic scan of staging**, for example an OWASP ZAP baseline scan, with any findings fixed or recorded.

@@ -15,7 +15,7 @@ class SecurityPolicyController extends Controller
     {
         return Inertia::render('settings/security', [
             'policy' => [
-                'mfaRequired' => true,
+                'mfaRequired' => (bool) config('lumora.mfa_required'),
                 'idleMinutes' => (int) config('session.lifetime'),
                 'maxSessionHours' => (int) config('lumora.session.max_hours'),
                 'loginMaxAttempts' => (int) config('lumora.login.max_attempts'),

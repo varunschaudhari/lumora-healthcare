@@ -13,6 +13,11 @@
 
 return [
 
+    // Whether everyone must set up an authenticator app before using the app.
+    // Keep it on wherever real patient data is stored; turning it off makes
+    // two-factor sign-in optional (anyone who sets it up is still asked for codes).
+    'mfa_required' => (bool) env('LUMORA_MFA_REQUIRED', true),
+
     'session' => [
         // Idle timeout comes from SESSION_LIFETIME (minutes) in config/session.php.
         'idle_minutes' => (int) env('SESSION_LIFETIME', 15),

@@ -29,7 +29,7 @@ sequenceDiagram
     - at least 12 characters
     - checked against known breached passwords through the k-anonymity "Have I Been Pwned" range check, so only the first five characters of a hash leave the server
     - stored as bcrypt or argon2id hashes
-- **MFA:** required for every account and can't be turned off. Codes work in Google Authenticator, Microsoft Authenticator and similar apps. An admin can reset someone's MFA (for a lost phone); the reset is audited and the person must set MFA up again at next sign-in.
+- **MFA:** required for every account and can't be turned off. `LUMORA_MFA_REQUIRED=false` makes it optional on a test server (anyone who sets it up is still asked for codes); it must be `true` wherever real patient data is stored. Codes work in Google Authenticator, Microsoft Authenticator and similar apps. An admin can reset someone's MFA (for a lost phone); the reset is audited and the person must set MFA up again at next sign-in.
 - **Lockout:** after 5 failed attempts the email + IP pair is blocked for 15 minutes, and admins see a notice.
 - **No "remember me", no passkeys:** "remember me" would keep someone signed in for years and bypass the idle timeout, so the app ignores it. Passkeys (part of the starter kit) are switched off, because they would let someone sign in without the password and authenticator-code steps.
 - **Counting failures:** only wrong passwords count towards the lockout, and each counts once. A successful sign-in clears the count.

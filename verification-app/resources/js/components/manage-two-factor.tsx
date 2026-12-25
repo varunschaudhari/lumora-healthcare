@@ -14,8 +14,8 @@ export type Props = {
 };
 
 /**
- * Two-factor sign-in is required for everyone, so this only ever turns it
- * on and shows recovery codes. It can't be switched off.
+ * Turns two-factor sign-in on and shows recovery codes. Once on it can't be
+ * switched off (an admin can reset it for a lost phone).
  */
 export default function ManageTwoFactor({
     twoFactorEnabled,
