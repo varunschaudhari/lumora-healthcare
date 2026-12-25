@@ -60,7 +60,7 @@ class AuditLogController extends Controller
                 'to' => $filters['to'] ?? null,
             ],
             'users' => User::query()->orderBy('name')->get(['id', 'name']),
-            'actionGroups' => ['auth', 'user', 'client', 'insurance_company', 'verification', 'patient', 'document', 'pdf'],
+            'actionGroups' => ['auth', 'user', 'client', 'insurance_company', 'verification', 'patient', 'document', 'pdf', 'search', 'report', 'setting', 'import'],
             'timezone' => $timezone,
         ]);
     }

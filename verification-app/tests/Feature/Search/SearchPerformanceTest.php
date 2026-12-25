@@ -101,6 +101,7 @@ class SearchPerformanceTest extends VerificationTestCase
         $patients = [];
         $subscribers = [];
         $records = [];
+        $written = 0;
 
         for ($p = 0; $p < self::PATIENTS; $p++) {
             $clientId = $practiceIds[$p % 3];
@@ -125,7 +126,7 @@ class SearchPerformanceTest extends VerificationTestCase
             ];
 
             for ($v = 0; $v < self::RECORDS / self::PATIENTS; $v++) {
-                $n = count($records);
+                $n = $written + count($records);
                 $status = $statuses[$n % 4];
                 $verified = now()->subDays($n % 700)->toDateString();
                 $records[] = [
@@ -157,6 +158,17 @@ class SearchPerformanceTest extends VerificationTestCase
                     'verification_date' => $last['verification_date'],
                     'date_of_service' => $last['date_of_service'],
                 ];
+            }
+
+            // Written in chunks, so 10,000 rows are never all held in memory.
+            if (count($records) >= 1000) {
+                DB::table('patients')->insert($patients);
+                DB::table('subscribers')->insert($subscribers);
+                foreach (array_chunk($records, 500) as $chunk) {
+                    DB::table('verification_records')->insert($chunk);
+                }
+                $written += count($records);
+                [$patients, $subscribers, $records] = [[], [], []];
             }
         }
 

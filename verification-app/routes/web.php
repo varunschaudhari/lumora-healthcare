@@ -4,6 +4,7 @@ use App\Http\Controllers\Account\ProfileController;
 use App\Http\Controllers\Account\SecurityController;
 use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\EmployeeController;
+use App\Http\Controllers\Admin\ImportController;
 use App\Http\Controllers\Admin\InsuranceCompanyController;
 use App\Http\Controllers\Admin\PracticeController;
 use App\Http\Controllers\Admin\ReportSettingsController;
@@ -112,6 +113,20 @@ Route::middleware('auth')->group(function () {
                     ->parameters(['insurance-companies' => 'insuranceCompany']);
                 Route::post('insurance-companies/{insuranceCompany}/deactivate', [InsuranceCompanyController::class, 'deactivate'])->name('insurance-companies.deactivate');
                 Route::post('insurance-companies/{insuranceCompany}/reactivate', [InsuranceCompanyController::class, 'reactivate'])->name('insurance-companies.reactivate');
+
+                // Spreadsheet imports (the Google Sheets migration).
+                Route::get('imports', [ImportController::class, 'index'])->name('imports.index');
+                Route::get('imports/create', [ImportController::class, 'create'])->name('imports.create');
+                Route::post('imports', [ImportController::class, 'store'])->middleware('throttle:10,1')->name('imports.store');
+                Route::get('imports/{import}', [ImportController::class, 'show'])->name('imports.show');
+                Route::put('imports/{import}/sheet', [ImportController::class, 'sheet'])->name('imports.sheet');
+                Route::put('imports/{import}/mapping', [ImportController::class, 'mapping'])->name('imports.mapping');
+                Route::put('imports/{import}/payers', [ImportController::class, 'payers'])->name('imports.payers');
+                Route::put('imports/{import}/duplicates', [ImportController::class, 'duplicates'])->name('imports.duplicates');
+                Route::post('imports/{import}/start', [ImportController::class, 'start'])->middleware('throttle:10,1')->name('imports.start');
+                Route::post('imports/{import}/resume', [ImportController::class, 'resume'])->middleware('throttle:10,1')->name('imports.resume');
+                Route::post('imports/{import}/cancel', [ImportController::class, 'cancel'])->name('imports.cancel');
+                Route::get('imports/{import}/errors', [ImportController::class, 'errorReport'])->name('imports.errors');
 
                 Route::get('reports', [ReportSettingsController::class, 'edit'])->name('reports.edit');
                 Route::put('reports', [ReportSettingsController::class, 'update'])->name('reports.update');

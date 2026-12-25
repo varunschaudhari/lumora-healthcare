@@ -51,14 +51,15 @@ final class SaveVerification
     ) {}
 
     /**
-     * @param  array<string, mixed>  $data  Validated by SaveVerificationRequest.
+     * @param  array<string, mixed>  $data  Validated by SaveVerificationRequest, or parsed by the import.
+     * @param  ImportContext|null  $import  For a new verification from a spreadsheet import.
      *
      * @throws ValidationException
      * @throws AuthorizationException
      */
-    public function handle(User $actor, array $data, ?VerificationRecord $record = null): VerificationRecord
+    public function handle(User $actor, array $data, ?VerificationRecord $record = null, ?ImportContext $import = null): VerificationRecord
     {
-        return DB::transaction(function () use ($actor, $data, $record): VerificationRecord {
+        return DB::transaction(function () use ($actor, $data, $record, $import): VerificationRecord {
             $before = null;
             $fromStatus = null;
 
@@ -73,14 +74,15 @@ final class SaveVerification
                     'client_id' => $clientId,
                     'form_type' => FormType::from((string) $data['form_type']),
                     'created_by' => $actor->getKey(),
-                    'verified_by' => $actor->getKey(),
-                    'source' => 'manual',
+                    'verified_by' => $import !== null ? $import->verifiedBy : $actor->getKey(),
+                    'source' => $import !== null ? 'import' : 'manual',
+                    'import_id' => $import?->importId,
                 ]);
                 $record->previous_verification_id = $this->previousVerificationId($clientId, $data);
             }
 
             $toStatus = VerificationStatus::from((string) $data['status']);
-            $patient = $this->resolvePatient($actor, $clientId, $data);
+            $patient = $this->resolvePatient($actor, $clientId, $data, $import !== null);
             $subscriber = $this->resolveSubscriber($actor, $clientId, $patient, $data, $record);
 
             $record->patient_id = $patient->id;
@@ -97,13 +99,13 @@ final class SaveVerification
             }
 
             if ($toStatus === VerificationStatus::Completed && $fromStatus !== VerificationStatus::Completed) {
-                $record->completed_at = now();
+                $record->completed_at = $import->happenedAt ?? now();
             } elseif ($toStatus !== VerificationStatus::Completed) {
                 $record->completed_at = null;
             }
 
-            // The verifying employee is whoever recorded the outcome.
-            if ($fromStatus !== $toStatus && in_array($toStatus, [VerificationStatus::Completed, VerificationStatus::Failed], true)) {
+            // The verifying employee is whoever recorded the outcome (for an import, the one named in the sheet).
+            if ($import === null && $fromStatus !== $toStatus && in_array($toStatus, [VerificationStatus::Completed, VerificationStatus::Failed], true)) {
                 $record->verified_by = $actor->getKey();
             }
 
@@ -130,8 +132,8 @@ final class SaveVerification
                     'to_status' => $toStatus,
                     'failure_reason' => $record->failure_reason,
                     'comment' => $toStatus === VerificationStatus::Failed ? $record->failure_comment : ($data['edit_reason'] ?? null),
-                    'changed_by' => $actor->getKey(),
-                    'changed_at' => now(),
+                    'changed_by' => $import !== null ? $import->verifiedBy : $actor->getKey(),
+                    'changed_at' => $import->happenedAt ?? now(),
                 ]);
             }
 
@@ -197,11 +199,13 @@ final class SaveVerification
 
     /**
      * Uses the chosen patient (and saves any corrections to their details), or
-     * creates a new one. Never picks an existing patient on its own.
+     * creates a new one. Never picks an existing patient on its own. An
+     * import uses a chosen patient as it is: a spreadsheet's spelling never
+     * overwrites a patient's details.
      *
      * @param  array<string, mixed>  $data
      */
-    private function resolvePatient(User $actor, string $clientId, array $data): Patient
+    private function resolvePatient(User $actor, string $clientId, array $data, bool $fromImport = false): Patient
     {
         $details = [
             'first_name' => trim((string) $data['patient_first_name']),
@@ -218,6 +222,10 @@ final class SaveVerification
 
             if ($patient === null) {
                 throw ValidationException::withMessages(['patient_id' => 'Choose a patient from this practice.']);
+            }
+
+            if ($fromImport) {
+                return $patient;
             }
 
             $oldDob = $patient->dob;
@@ -401,7 +409,7 @@ final class SaveVerification
 
         if ($before === null) {
             $this->audit->record('verification.created', $record, $record->client_id, VerificationData::diff([], $after), [
-                ...$meta, 'status' => $toStatus->value,
+                ...$meta, 'status' => $toStatus->value, ...($record->import_id !== null ? ['import_id' => $record->import_id] : []),
             ], $actor);
         } else {
             $this->audit->record('verification.updated', $record, $record->client_id, VerificationData::diff($before, $after), $meta, $actor, $reason);

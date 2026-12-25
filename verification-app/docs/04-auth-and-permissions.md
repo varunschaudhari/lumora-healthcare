@@ -77,14 +77,14 @@ How this is enforced:
 
 Every one of these writes an `audit_logs` row:
 
-| Area          | Events                                                                                                       |
-| ------------- | ------------------------------------------------------------------------------------------------------------ |
-| Sign-in       | login, failed login, logout, idle timeout, MFA set up, MFA reset, password changed, password reset           |
-| Verifications | viewed, created, updated (with encrypted field changes), status changed, re-verified; patient history viewed |
-| PDFs          | generated (version), previewed, downloaded, printed                                                          |
-| Data out      | report downloaded (CSV or PDF), with the report, format, period and the filters used                         |
-| Import        | uploaded, mapping confirmed, completed, duplicate resolved                                                   |
-| Admin         | user invited, role changed, practices assigned or removed, user deactivated or reactivated, setting changed  |
+| Area          | Events                                                                                                                                                               |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Sign-in       | login, failed login, logout, idle timeout, MFA set up, MFA reset, password changed, password reset                                                                   |
+| Verifications | viewed, created, updated (with encrypted field changes), status changed, re-verified; patient history viewed                                                         |
+| PDFs          | generated (version), previewed, downloaded, printed                                                                                                                  |
+| Data out      | report downloaded (CSV or PDF), with the report, format, period and the filters used                                                                                 |
+| Import        | uploaded, mapping confirmed, checked, insurance names matched, duplicate resolved, started, resumed, completed, cancelled, error report downloaded, raw data deleted |
+| Admin         | user invited, role changed, practices assigned or removed, user deactivated or reactivated, setting changed                                                          |
 
 - **Searches** are logged as "search performed" with the field searched, the names of the filters used and the number of results, never the search text, because the text often contains a patient name.
 - **Retention:** the audit log is kept for at least 6 years; open question 12 asks Lumora to confirm.

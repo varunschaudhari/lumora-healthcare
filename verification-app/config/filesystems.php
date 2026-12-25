@@ -50,6 +50,16 @@ return [
             'report' => false,
         ],
 
+        // Uploaded spreadsheets for import, encrypted, deleted 30 days after the import finishes.
+        'imports' => [
+            'driver' => 'local',
+            'root' => storage_path('app/private/imports'),
+            'visibility' => 'private',
+            'serve' => false,
+            'throw' => true,
+            'report' => false,
+        ],
+
         // Generated verification PDFs, encrypted. Never served directly: every
         // download goes through a permission-checked route.
         'verification_pdfs' => [

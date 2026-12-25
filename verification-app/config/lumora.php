@@ -56,6 +56,16 @@ return [
         'temp_dir' => storage_path('framework/cache/mpdf'),
     ],
 
+    'imports' => [
+        // Largest spreadsheet upload, in kilobytes.
+        'max_kb' => 10240,
+        'types' => ['xlsx', 'csv'],
+        // Rows checked or imported per queued job; each import batch is one transaction.
+        'batch_size' => 200,
+        // The uploaded file and each row's raw values are deleted this many days after an import finishes.
+        'keep_raw_days' => 30,
+    ],
+
     'reports' => [
         // Days that count as working days for "per working day" figures, as ISO
         // weekday numbers (1 = Monday … 7 = Sunday). Admins can change this in

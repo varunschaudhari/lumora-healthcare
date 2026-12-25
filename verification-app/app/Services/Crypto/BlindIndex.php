@@ -12,7 +12,7 @@ use RuntimeException;
 final class BlindIndex
 {
     /**
-     * @param  'dob'|'member_id'  $field
+     * @param  'dob'|'member_id'|'import_patient'  $field
      */
     public static function hash(string $field, ?string $value): ?string
     {

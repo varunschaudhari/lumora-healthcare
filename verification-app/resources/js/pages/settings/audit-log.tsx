@@ -48,6 +48,10 @@ const groupLabels: Record<string, string> = {
     patient: 'Patients',
     document: 'Attachments',
     pdf: 'PDFs',
+    search: 'Searches',
+    report: 'Report downloads',
+    setting: 'Settings',
+    import: 'Imports',
 };
 
 const selectClass =

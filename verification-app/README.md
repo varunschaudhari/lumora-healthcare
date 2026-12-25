@@ -2,15 +2,16 @@
 
 A secure web application for Lumora Healthcare LLP that replaces the Google Sheets used for dental insurance verification. It keeps every verification in one place, separated by dental practice, with short and full forms, PDFs, universal search, dashboards and employee productivity reports.
 
-**Status: Phases 1 to 5 built and tested.**
+**Status: Phases 1 to 6 built and tested.**
 
 - **Phase 1:** sign-in with mandatory MFA, practice-level access, staff and practice management, insurance companies and the audit log.
 - **Phase 2:** the short and full verification forms, patient matching, statuses with history, editing rules, re-verify and encrypted attachments.
 - **Phase 3:** US Letter PDFs of Completed and Failed verifications, with preview, print and download, stored versions, and a SAMPLE DATA stamp outside production.
 - **Phase 4:** the universal search over every field in the plan, filters and sorting, and each patient's verification history.
 - **Phase 5:** the live dashboard, and the employee productivity, monthly summary, insurance company and failure reason reports, with CSV and PDF downloads for admins.
+- **Phase 6:** importing verifications from spreadsheets (.xlsx or .csv): column matching, a row-by-row check, decisions for possible duplicate patients, batched imports that can be resumed, and an error report.
 
-The staging deploy waits for the host details in [open question 1](docs/08-open-questions.md). See the [implementation plan](docs/07-implementation-plan.md#phase-5-dashboard-reports-and-productivity).
+The staging deploy waits for the host details in [open question 1](docs/08-open-questions.md). See the [implementation plan](docs/07-implementation-plan.md#phase-6-google-sheets-migration-and-import).
 
 This folder is part of the `lumora-healthcare` repository, next to the public website in [`../website/`](../website/README.md). Nothing in this folder is ever uploaded to the website. **The repository is public**, so never commit secrets, `.env` files or any real patient data.
 
@@ -48,6 +49,10 @@ This folder is part of the `lumora-healthcare` repository, next to the public we
     - Days and months follow US Central time.
     - Only admins download reports. Employees see their own productivity on screen.
     - Working days are Monday to Saturday; admins can change them in Settings.
+- **Imports (25 December 2026):**
+    - Column names are recognised generically; the real sheets' headers can be added to the suggestions later.
+    - A row without a status is Failed if it has a failure reason, Completed if it has an eligibility result, and otherwise Pending.
+    - Employee names that match a staff account are credited; unknown names leave the employee blank and are listed.
 - **Go-live blocker:** real patient information must not be stored until the hosting provider (and any backup provider) has signed a HIPAA Business Associate Agreement. Shared cPanel hosting usually can't meet this. See [Architecture § 9](docs/01-architecture.md#9-hipaa-and-the-hosting-go-live-blocker).
 
 ## Running it locally
@@ -73,11 +78,12 @@ docker compose exec app npm run build                  # front-end assets
 - **Demo accounts:** `demo.admin@example.com` (admin), and `a.patel@example.com`, `j.moreno@example.com`, `s.iyer@example.com` (employees), all with the password `demo-password-123`. At first sign-in each one sets up an authenticator app.
 - **Demo verifications:** six records in every status, plus about four months of earlier ones so the dashboard and reports have figures to show. All are for made-up patients whose last names are Sample, Example, Placeholder or Demo.
 - **Live front-end reloading while editing:** `docker compose --profile frontend up -d vite`
+- **Imports run on the queue.** Locally, process them with `docker compose exec app php artisan queue:work --stop-when-empty`. On the server, a cron job runs `php artisan schedule:run` every minute and `php artisan queue:work --stop-when-empty --max-time=50` (see [Architecture § 8](docs/01-architecture.md#8-background-work-on-shared-hosting)).
 
 ### Checks
 
 ```sh
-docker compose exec app php artisan test           # 216 tests, on the MariaDB test database
+docker compose exec app php artisan test           # 233 tests, on the MariaDB test database
 docker compose exec app vendor/bin/pint --test     # PHP code style
 docker compose exec app vendor/bin/phpstan analyse --memory-limit=1G
 docker compose exec app npm run check              # front-end lint and formatting

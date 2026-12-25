@@ -122,7 +122,7 @@ One phase at a time. Each phase ends with its tests passing in CI and a short de
 
 ## Phase 5: Dashboard, reports and productivity
 
-> **Status (25 December 2026): built; all 216 tests pass locally on MariaDB 10.11 and MySQL 8.4.**
+> **Status (25 December 2026): built and pushed; all 216 tests passed on GitHub on MariaDB 10.11 and MySQL 8.4.**
 >
 > - **Built:** items 1 to 3 below, plus a failure-reasons report that lists the failed verifications behind each reason, and a Reports tab in Settings for working days.
 > - **Lumora's answers used:** the verification date decides the period; days and months follow US Central time; only admins download reports; working days are Monday to Saturday (changeable in Settings).
@@ -153,6 +153,32 @@ One phase at a time. Each phase ends with its tests passing in CI and a short de
 - An employee sees only their own productivity.
 
 ## Phase 6: Google Sheets migration and import
+
+> **Status (25 December 2026): built; all 233 tests pass locally on MariaDB 10.11 and MySQL 8.4.**
+>
+> - **Built:** items 1 to 4 below (Settings → Data import, admins only). Item 5, the migration plan, waits for the real sheets and the BAA.
+> - **Lumora's answers used:**
+>     - Column names are recognised generically. An admin confirms or changes each column's field, and the real headers (open question 15) can be added to the suggestions later.
+>     - A row without a status is inferred: Failed with a failure reason, Completed with an eligibility result, otherwise Pending.
+>     - Employee names are matched to staff accounts, ignoring case. An unknown name leaves the employee blank and is listed.
+> - **Steps:**
+>     1. Upload (the same file twice is caught).
+>     2. Choose the sheet of a workbook.
+>     3. Match the columns.
+>     4. Check the rows.
+>     5. Match unknown insurance company names to companies (remembered as other names).
+>     6. Decide each possible duplicate patient: use the existing patient, keep as new, or leave out. Bulk actions cover exact matches and the rest.
+>     7. Import.
+> - **Safety:**
+>     - Nothing is merged without a decision.
+>     - Rows with the same name, date of birth and patient ID in one file are one person.
+>     - Each batch is one transaction that also marks its rows imported, so an interrupted import resumes without duplicates.
+>     - Imported records keep the sheet's employee, and their status history is dated to the verification day, so reports count them when they happened.
+> - **Privacy:**
+>     - The file and raw rows are stored encrypted, and deleted 30 days after the import finishes (`imports:purge-raw`, scheduled daily).
+>     - Error messages and the error report name the field and problem, never the value.
+> - **Queue:** checks and imports run as queued jobs in batches of 200 rows, processed by the cron-driven worker on the server.
+> - **Also fixed:** `row_number` is a reserved word in MySQL 8; the one hand-written query using it now quotes it. The test run's memory limit is 512 MB, and the 10,000-record test writes its rows in chunks.
 
 **Build**
 

@@ -1,6 +1,6 @@
 # 2. Database schema (proposal)
 
-MySQL 8.0+ or MariaDB 10.6+, InnoDB, `utf8mb4`. The Phase 1 to 3 tables are built as Laravel migrations. The import tables (Phase 6) are not built yet.
+MySQL 8.0+ or MariaDB 10.6+, InnoDB, `utf8mb4`. Every table here is built as a Laravel migration (the import tables in Phase 6).
 
 ## 1. Conventions
 
@@ -165,7 +165,9 @@ Check constraints:
 
 **`imports`**: `id`, `client_id`, `uploaded_by`, `original_filename`, `storage_path`, `file_sha256` (warns when the same file is uploaded twice), `sheet_name`, `form_type`, `status` (`uploaded` \| `mapped` \| `validated` \| `importing` \| `completed` \| `failed` \| `cancelled`), `column_mapping` (JSON), `total_rows`, `valid_rows`, `duplicate_rows`, `error_rows`, `imported_rows`, `started_at`, `finished_at`, timestamps.
 
-**`import_rows`**: `id`, `import_id`, `client_id`, `row_number`, `status` (`valid` \| `error` \| `possible_duplicate` \| `imported` \| `skipped`), `raw_data_enc` (deleted 30 days after the import finishes), `errors` (JSON, field and message, no PHI), `candidate_patient_ids` (JSON), `resolution` (`link_existing` \| `create_new` \| `skip`), `resolved_patient_id`, `verification_id`.
+As built, an import's `status` is `uploaded` \| `checking` \| `checked` \| `importing` \| `completed` \| `failed` \| `cancelled`. It also has `started_by`, `sheets` (the workbook's sheet names), `problem` (why a check failed, never patient data), `headers`, `findings` (unknown employee and insurance company names, with counts), `skipped_rows`, `checked_at` and `raw_purged_at`. `verification_records (client_id, import_id)` references `imports (client_id, id)`.
+
+**`import_rows`**: `id`, `import_id`, `client_id`, `row_number`, `status` (`valid` \| `error` \| `possible_duplicate` \| `imported` \| `skipped`), `raw_data_enc` (deleted 30 days after the import finishes), `errors` (JSON, field and message, no PHI), `candidate_patient_ids` (JSON), `resolution` (`link_existing` \| `create_new` \| `skip`), `patient_key` (a keyed hash of name, date of birth and patient ID: rows with the same key are one person and share a decision), `resolved_patient_id`, `verification_id`.
 
 **`audit_logs`** (append-only: the app never updates or deletes rows):
 

@@ -47,4 +47,5 @@ Each question shows the phase that needs its answer. Answered questions say so i
 14. **PDF branding (Phase 3).** Is the Lumora header plus the practice name right? Who receives the PDFs (the practice, the patient, internal only), and should the practice's logo appear?
     - **Answered 25 December 2026:** the Lumora logo and the practice's name, with no practice logos. PDFs go to the practice, so they show every field on the record. Only Completed and Failed verifications have PDFs.
 15. **Google Sheets samples (Phase 6).** Please share the **column headers** of each sheet type, with fake or blank rows only, and list the sheets to migrate. The column mapping and validation are built from these.
+    - **Built generically, 25 December 2026:** common header names are recognised and an admin can match any column by hand. The real headers are still welcome, to add to the suggestions.
 16. **Practice users later (no phase yet).** Will practices ever need their own login to view their records? The design leaves room for it, but it isn't planned.
