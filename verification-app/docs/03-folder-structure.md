@@ -19,7 +19,7 @@ lumora-healthcare/                  # the repository (the website lives in websi
     │   │   └── Requests/               # Form Requests: StoreShortVerification, StoreFullVerification, …
     │   ├── Models/                     # Eloquent models; practice-owned ones use BelongsToClient
     │   │   └── Concerns/BelongsToClient.php
-    │   ├── Policies/                   # VerificationPolicy, PdfPolicy, ReportPolicy, UserPolicy, ImportPolicy
+    │   ├── Policies/                   # VerificationRecordPolicy, ReportPolicy, UserPolicy, ImportPolicy
     │   ├── Services/
     │   │   ├── Access/ClientAccess.php # The one place that decides which practices a user sees
     │   │   ├── Audit/AuditLogger.php
@@ -59,7 +59,7 @@ lumora-healthcare/                  # the repository (the website lives in websi
     │   ├── css/app.css                 # Tailwind entry, Lumora colours as theme tokens
     │   └── views/
     │       ├── app.blade.php           # Inertia root
-    │       └── pdf/                    # verification-short.blade.php, verification-full.blade.php, partials/
+    │       └── pdf/                    # verification.blade.php (both forms), partials/
     ├── routes/
     │   ├── web.php                     # All pages, grouped by auth + mfa + active middleware
     │   └── console.php                 # Scheduled tasks

@@ -83,13 +83,14 @@ Practice data is protected twice:
 ## 6. PDF pipeline
 
 1. A user clicks **Preview PDF** or **Download**. The app reloads the verification from the database; nothing is taken from the open form.
-2. A Blade template for the short or full form is rendered to HTML, and mPDF turns it into a US Letter PDF. The PDF has:
-    - a Lumora header and the practice name
-    - the record number, status and version
-    - "Page X of Y" in the footer
-3. If the record hasn't changed since the last PDF, that PDF is served again. If it has changed, a new version is stored: version number, hash, who made it, and a snapshot of the record data used. Older versions stay downloadable.
-4. **Print** opens the PDF in the browser's viewer, which prints it as generated.
+2. The app collects exactly what the PDF will print, already formatted, from the saved record. One Blade template renders it to HTML for either form, and mPDF turns that into a US Letter PDF. The PDF has:
+    - the Lumora logo and the practice name on every page
+    - the record number, status, eligibility and PDF version
+    - who made it and when (US Central time), and "Page X of Y", in the footer
+3. If nothing the PDF prints has changed since the latest version, that version is served again. Otherwise a new version is stored: version number, hash, who made it, and the exact data it printed (encrypted). Older versions stay downloadable.
+4. **Print** loads the PDF in a hidden frame and opens the browser's print dialog; if the browser won't print from a frame, the PDF opens in a new tab.
 5. In development and staging every PDF is stamped "SAMPLE DATA".
+6. PDFs are made only for Completed and Failed verifications.
 
 Tests extract the text of each generated PDF and compare it field by field with the saved record, so a PDF can never drift from the data.
 

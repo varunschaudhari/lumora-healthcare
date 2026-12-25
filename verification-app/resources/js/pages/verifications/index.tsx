@@ -13,6 +13,7 @@ import {
 import { cn } from '@/lib/utils';
 import { formatDate } from '@/lib/verification';
 import { create, edit, index, show } from '@/routes/verifications';
+import { latest as latestPdf } from '@/routes/verifications/pdf';
 import type { PracticeOption, VerificationOptions } from '@/types/verification';
 
 type Row = {
@@ -28,6 +29,7 @@ type Row = {
     verifiedBy: string | null;
     updatedAt: string | null;
     canEdit: boolean;
+    canPdf: boolean;
 };
 
 type Props = {
@@ -279,6 +281,24 @@ export default function VerificationsIndex({
                                             >
                                                 Edit
                                             </Link>
+                                        </>
+                                    )}
+                                    {row.canPdf && (
+                                        <>
+                                            {' · '}
+                                            <a
+                                                href={latestPdf(row.id).url}
+                                                target="_blank"
+                                                rel="noopener"
+                                                className="font-semibold text-[#14625F] underline-offset-2 hover:underline"
+                                            >
+                                                PDF
+                                                <span className="sr-only">
+                                                    {' '}
+                                                    of {row.recordNumber} (opens
+                                                    in a new tab)
+                                                </span>
+                                            </a>
                                         </>
                                     )}
                                 </td>

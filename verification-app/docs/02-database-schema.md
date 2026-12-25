@@ -1,6 +1,6 @@
 # 2. Database schema (proposal)
 
-MySQL 8.0+ or MariaDB 10.6+, InnoDB, `utf8mb4`. The Phase 1 and Phase 2 tables are built as Laravel migrations. `pdf_versions` (Phase 3) and the import tables (Phase 6) are not built yet.
+MySQL 8.0+ or MariaDB 10.6+, InnoDB, `utf8mb4`. The Phase 1 to 3 tables are built as Laravel migrations. The import tables (Phase 6) are not built yet.
 
 ## 1. Conventions
 
@@ -157,7 +157,7 @@ Check constraints:
 
 **`verification_documents`**: `id`, `verification_id`, `client_id`, `original_name`, `storage_path` (random name, encrypted file), `mime_type`, `size_bytes`, `sha256`, `uploaded_by`, `created_at`, `removed_at`, `removed_by`. Removing an attachment deletes the file and clears `storage_path`, but keeps the row.
 
-**`pdf_versions`**: `id`, `verification_id`, `client_id`, `version_no`, `record_lock_version`, `form_type`, `storage_path`, `sha256`, `size_bytes`, `data_snapshot_enc` (the exact record data the PDF was made from), `reason` (`first` \| `after_edit` \| `manual`), `generated_by`, `generated_at`. Unique `(verification_id, version_no)`. A new version is created only when `lock_version` has changed since the last PDF.
+**`pdf_versions`** (built in Phase 3): `id`, `verification_id`, `client_id`, `version_no`, `record_lock_version`, `form_type`, `storage_path`, `sha256`, `size_bytes`, `data_snapshot_enc` (encrypted: exactly what the PDF printed, already formatted), `reason` (`first` \| `changed`), `generated_by`, `generated_at`. Unique `(verification_id, version_no)`; `(client_id, verification_id)` must match the verification's practice. A new version is created only when what the PDF prints has changed since the latest version: an edit, or a renamed practice or insurance company. Comparing the printed data, rather than only `lock_version`, means a save without changes doesn't make a new version. Rows are never updated or deleted.
 
 **`verification_number_sequences`**: `year` (PK), `last_number`. Incremented by one `INSERT … ON DUPLICATE KEY UPDATE` statement, which locks the row straight away, so two saves never get the same number and can't deadlock. The year follows the reporting timezone.
 
@@ -177,7 +177,7 @@ Check constraints:
 | client_id                | null for actions not tied to a practice                                                                                                                                                                                                                                  |
 | action                   | e.g. `auth.login`, `auth.login_failed`, `auth.mfa_reset`, `verification.viewed`, `verification.created`, `verification.updated`, `verification.status_changed`, `pdf.generated`, `pdf.downloaded`, `export.csv`, `import.completed`, `user.assigned`, `user.deactivated` |
 | subject_type, subject_id | the record acted on                                                                                                                                                                                                                                                      |
-| changes_enc              | encrypted JSON of changed fields, old → new                                                                                                                                                                                                                              |
+| changes                  | encrypted JSON of changed fields, old → new (MEDIUMTEXT: a large full form exceeds 64 KB once encrypted)                                                                                                                                                                 |
 | reason                   | encrypted text: why the change was made, such as the required reason for editing a Completed verification                                                                                                                                                                |
 | meta                     | JSON without PHI, e.g. the PDF version number                                                                                                                                                                                                                            |
 | ip_address, user_agent   |                                                                                                                                                                                                                                                                          |

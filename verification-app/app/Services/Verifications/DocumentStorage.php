@@ -5,41 +5,34 @@ namespace App\Services\Verifications;
 use App\Models\User;
 use App\Models\VerificationDocument;
 use App\Models\VerificationRecord;
-use Illuminate\Contracts\Filesystem\Filesystem;
+use App\Services\Crypto\EncryptedFiles;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Crypt;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use RuntimeException;
 
 /**
- * Files attached to verifications. Each file is encrypted with the app key
- * before it is written, under a random name in a folder per practice, on a
- * disk that is never served directly. Downloads go through a
- * permission-checked route.
+ * Files attached to verifications, stored encrypted (see EncryptedFiles).
+ * Downloads go through a permission-checked route.
  */
 final class DocumentStorage
 {
     public const DISK = 'verification_documents';
 
+    public function __construct(private readonly EncryptedFiles $files) {}
+
     public function store(VerificationRecord $record, UploadedFile $file, User $actor): VerificationDocument
     {
-        $contents = (string) $file->get();
-        $path = $record->client_id.'/'.Str::ulid()->toBase32().Str::random(16).'.enc';
-
-        if (! $this->disk()->put($path, Crypt::encryptString($contents))) {
-            throw new RuntimeException('The file could not be stored.');
-        }
+        $stored = $this->files->put(self::DISK, $record->client_id, (string) $file->get());
 
         return VerificationDocument::create([
             'verification_id' => $record->id,
             'client_id' => $record->client_id,
             'original_name' => self::safeName($file->getClientOriginalName(), (string) $file->extension()),
-            'storage_path' => $path,
+            'storage_path' => $stored['path'],
             // From the file's content, not what the browser claimed.
             'mime_type' => (string) $file->getMimeType(),
-            'size_bytes' => strlen($contents),
-            'sha256' => hash('sha256', $contents),
+            'size_bytes' => $stored['size_bytes'],
+            'sha256' => $stored['sha256'],
             'uploaded_by' => $actor->getKey(),
         ]);
     }
@@ -53,13 +46,7 @@ final class DocumentStorage
             throw new RuntimeException('This attachment was removed.');
         }
 
-        $plain = Crypt::decryptString((string) $this->disk()->get($document->storage_path));
-
-        if (! hash_equals($document->sha256, hash('sha256', $plain))) {
-            throw new RuntimeException('The stored file does not match its checksum.');
-        }
-
-        return $plain;
+        return $this->files->get(self::DISK, $document->storage_path, $document->sha256);
     }
 
     /**
@@ -68,7 +55,7 @@ final class DocumentStorage
     public function remove(VerificationDocument $document, User $actor): void
     {
         if ($document->storage_path !== null) {
-            $this->disk()->delete($document->storage_path);
+            $this->files->delete(self::DISK, $document->storage_path);
         }
 
         $document->forceFill([
@@ -76,11 +63,6 @@ final class DocumentStorage
             'removed_at' => now(),
             'removed_by' => $actor->getKey(),
         ])->save();
-    }
-
-    private function disk(): Filesystem
-    {
-        return Storage::disk(self::DISK);
     }
 
     /**

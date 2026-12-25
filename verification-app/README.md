@@ -2,12 +2,13 @@
 
 A secure web application for Lumora Healthcare LLP that replaces the Google Sheets used for dental insurance verification. It keeps every verification in one place, separated by dental practice, with short and full forms, PDFs, universal search, dashboards and employee productivity reports.
 
-**Status: Phases 1 and 2 built and tested locally.**
+**Status: Phases 1 to 3 built and tested.**
 
 - **Phase 1:** sign-in with mandatory MFA, practice-level access, staff and practice management, insurance companies and the audit log.
 - **Phase 2:** the short and full verification forms, patient matching, statuses with history, editing rules, re-verify and encrypted attachments.
+- **Phase 3:** US Letter PDFs of Completed and Failed verifications, with preview, print and download, stored versions, and a SAMPLE DATA stamp outside production.
 
-The staging deploy waits for the host details in [open question 1](docs/08-open-questions.md). See the [implementation plan](docs/07-implementation-plan.md#phase-2-short-and-full-forms-records-and-statuses).
+The staging deploy waits for the host details in [open question 1](docs/08-open-questions.md). See the [implementation plan](docs/07-implementation-plan.md#phase-3-pdfs).
 
 This folder is part of the `lumora-healthcare` repository, next to the public website in [`../website/`](../website/README.md). Nothing in this folder is ever uploaded to the website. **The repository is public**, so never commit secrets, `.env` files or any real patient data.
 
@@ -36,6 +37,10 @@ This folder is part of the `lumora-healthcare` repository, next to the public we
     - A policy the payer confirms has ended is a _Completed_ verification with eligibility _Terminated_.
     - Changing a Completed record needs a reason.
     - Attachments are part of Phase 2.
+- **PDFs (25 December 2026):**
+    - The header shows the Lumora logo and the practice's name; there are no practice logos.
+    - PDFs are written for the practice, so they show every field on the record.
+    - Only Completed and Failed verifications have PDFs.
 - **Go-live blocker:** real patient information must not be stored until the hosting provider (and any backup provider) has signed a HIPAA Business Associate Agreement. Shared cPanel hosting usually can't meet this. See [Architecture § 9](docs/01-architecture.md#9-hipaa-and-the-hosting-go-live-blocker).
 
 ## Running it locally
@@ -65,7 +70,7 @@ docker compose exec app npm run build                  # front-end assets
 ### Checks
 
 ```sh
-docker compose exec app php artisan test           # 140 tests, on the MariaDB test database
+docker compose exec app php artisan test           # 160 tests, on the MariaDB test database
 docker compose exec app vendor/bin/pint --test     # PHP code style
 docker compose exec app vendor/bin/phpstan analyse --memory-limit=1G
 docker compose exec app npm run check              # front-end lint and formatting

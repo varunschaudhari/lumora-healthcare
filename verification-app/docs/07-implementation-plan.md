@@ -31,9 +31,10 @@ One phase at a time. Each phase ends with its tests passing in CI and a short de
 
 ## Phase 2: Short and full forms, records and statuses
 
-> **Status (25 December 2026): built and passing locally.**
+> **Status (25 December 2026): built, and passing on GitHub on MariaDB 10.11 and MySQL 8.4.**
 >
-> - **Built:** items 1 to 7 below, attachments included. All 140 tests pass on MariaDB (60 of them new for Phase 2), with clean code style, static analysis, front-end lint and TypeScript checks. MySQL 8.4 is covered by CI on GitHub.
+> - **Built:** items 1 to 7 below, attachments included. 140 tests passed at the end of Phase 2 (60 of them new), with clean code style, static analysis, front-end lint and TypeScript checks.
+> - **Fixed in Phase 3:** a full form at its largest allowed size couldn't be saved, because its encrypted audit entry didn't fit the `audit_logs.changes` column. The column is now MEDIUMTEXT, and a test saves the largest form.
 > - **Lumora's answers used:** record numbers like `VER-2026-001234`; a confirmed termination is Completed with eligibility Terminated; editing a Completed record needs a reason.
 > - **Rules the app enforces:**
 >     - Patients are never merged: a possible match must be chosen, or confirmed as a different person.
@@ -62,6 +63,15 @@ One phase at a time. Each phase ends with its tests passing in CI and a short de
 - Record numbers are unique, even when saved at the same moment.
 
 ## Phase 3: PDFs
+
+> **Status (25 December 2026): built; all 160 tests pass locally on MariaDB 10.11 and MySQL 8.4.**
+>
+> - **Built:** items 1 to 4 below. The 20 new tests cover what each PDF shows, versions, access and auditing, plus the largest-form fix above.
+> - **Lumora's answers used:** the Lumora logo and the practice's name in the header (no practice logos); PDFs are written for the practice, so they show every field; only Completed and Failed verifications have PDFs.
+> - **How versions work:** a new version is made only when something the PDF prints has changed: an edit, or a renamed practice or insurance company. Saving without changes doesn't make one. Each version keeps the exact data it printed, encrypted, and earlier versions stay downloadable even if the record goes back to Pending.
+> - **Print** loads the PDF in a hidden frame and opens the browser's print dialog. If the browser won't print from a frame, the PDF opens in a new tab.
+> - **One template** renders both forms from the stored data, so a PDF can never show anything that isn't in its version's data.
+> - **Not built:** bulk PDFs for many records at once, which isn't in this phase.
 
 **Build**
 

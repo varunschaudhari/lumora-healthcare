@@ -48,6 +48,14 @@ return [
         'types' => ['pdf', 'png', 'jpg', 'jpeg', 'webp'],
     ],
 
+    'pdf' => [
+        // Every PDF made outside production is stamped SAMPLE DATA, so a test or
+        // demo PDF can't be mistaken for a real one.
+        'sample_stamp' => env('APP_ENV', 'production') !== 'production',
+        // mPDF's working folder (font cache). It holds no patient data.
+        'temp_dir' => storage_path('framework/cache/mpdf'),
+    ],
+
     // Reports and "today" are calculated in this timezone.
     'report_timezone' => env('LUMORA_REPORT_TIMEZONE', 'America/Chicago'),
 

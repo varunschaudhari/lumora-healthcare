@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Pdf\GenerateVerificationPdf;
 use App\Actions\Verifications\SaveVerification;
 use App\Enums\BenefitCategory;
 use App\Enums\EligibilityStatus;
@@ -13,6 +14,7 @@ use App\Enums\Relationship;
 use App\Enums\VerificationStatus;
 use App\Http\Requests\Verifications\SaveVerificationRequest;
 use App\Models\InsuranceCompany;
+use App\Models\PdfVersion;
 use App\Models\User;
 use App\Models\VerificationDocument;
 use App\Models\VerificationRecord;
@@ -89,6 +91,7 @@ class VerificationController extends Controller
                 'verifiedBy' => $record->verifier?->name,
                 'updatedAt' => $record->updated_at?->toIso8601String(),
                 'canEdit' => ! $record->isCompleted() || $editsCompleted === null || in_array($record->client_id, $editsCompleted, true),
+                'canPdf' => $record->canHavePdf(),
             ]);
 
         return Inertia::render('verifications/index', [
@@ -172,6 +175,7 @@ class VerificationController extends Controller
         $verification->load([
             'client:id,name,code', 'insuranceCompany:id,name', 'verifier:id,name', 'creator:id,name', 'updater:id,name',
             'previousVerification:id,record_number', 'statusHistory.changer:id,name', 'documents.uploader:id,name',
+            'pdfVersions.generator:id,name',
         ]);
 
         $this->audit->record('verification.viewed', $verification, $verification->client_id, [], [
@@ -229,6 +233,18 @@ class VerificationController extends Controller
                 'eligibilityStatus' => $record->eligibility_status?->value,
                 'verificationDate' => $record->verification_date?->format('Y-m-d'),
             ]),
+            'pdf' => [
+                'available' => $verification->canHavePdf(),
+                'latestIsCurrent' => GenerateVerificationPdf::latestIsCurrent($verification, $verification->pdfVersions->first()),
+                'versions' => $verification->pdfVersions->map(fn (PdfVersion $version): array => [
+                    'id' => $version->id,
+                    'versionNo' => $version->version_no,
+                    'reason' => $version->reason->label(),
+                    'generatedBy' => $version->generator->name,
+                    'generatedAt' => $version->generated_at->toIso8601String(),
+                    'sizeBytes' => $version->size_bytes,
+                ]),
+            ],
             'can' => [
                 'edit' => Gate::forUser($user)->allows('update', $verification),
                 'manageDocuments' => Gate::forUser($user)->allows('manageDocuments', $verification),

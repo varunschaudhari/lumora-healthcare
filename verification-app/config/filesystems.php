@@ -50,6 +50,17 @@ return [
             'report' => false,
         ],
 
+        // Generated verification PDFs, encrypted. Never served directly: every
+        // download goes through a permission-checked route.
+        'verification_pdfs' => [
+            'driver' => 'local',
+            'root' => storage_path('app/private/verification-pdfs'),
+            'visibility' => 'private',
+            'serve' => false,
+            'throw' => true,
+            'report' => false,
+        ],
+
         'public' => [
             'driver' => 'local',
             'root' => storage_path('app/public'),

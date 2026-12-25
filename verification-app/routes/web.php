@@ -14,6 +14,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\PatientMatchController;
 use App\Http\Controllers\VerificationController;
 use App\Http\Controllers\VerificationDocumentController;
+use App\Http\Controllers\VerificationPdfController;
 use Illuminate\Auth\Middleware\RequirePassword;
 use Illuminate\Support\Facades\Route;
 
@@ -50,6 +51,12 @@ Route::middleware('auth')->group(function () {
             ->name('verifications.documents.show');
         Route::delete('verifications/{verification}/documents/{document}', [VerificationDocumentController::class, 'destroy'])
             ->name('verifications.documents.destroy');
+        // Making a PDF takes a second or two of server time, so it is rate limited.
+        Route::get('verifications/{verification}/pdf', [VerificationPdfController::class, 'latest'])
+            ->middleware('throttle:20,1')
+            ->name('verifications.pdf.latest');
+        Route::get('verifications/{verification}/pdf/{pdfVersion}', [VerificationPdfController::class, 'show'])
+            ->name('verifications.pdf.show');
 
         // Your own account.
         Route::prefix('account')->name('account.')->group(function () {

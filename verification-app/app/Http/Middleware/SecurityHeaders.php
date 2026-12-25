@@ -22,8 +22,16 @@ class SecurityHeaders
 
         $response = $next($request);
 
-        $response->headers->set('Content-Security-Policy', $this->policy($nonce));
-        $response->headers->set('X-Frame-Options', 'DENY');
+        // A PDF is shown by the browser's own viewer, which a page policy can
+        // block, and Print loads it in a hidden frame on our own page. So PDFs
+        // may be framed by this site only, and nothing else.
+        if (str_starts_with((string) $response->headers->get('Content-Type'), 'application/pdf')) {
+            $response->headers->set('Content-Security-Policy', "frame-ancestors 'self'");
+            $response->headers->set('X-Frame-Options', 'SAMEORIGIN');
+        } else {
+            $response->headers->set('Content-Security-Policy', $this->policy($nonce));
+            $response->headers->set('X-Frame-Options', 'DENY');
+        }
         $response->headers->set('X-Content-Type-Options', 'nosniff');
         $response->headers->set('Referrer-Policy', 'same-origin');
         $response->headers->set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=()');

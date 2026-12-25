@@ -2,13 +2,15 @@ import { Head, Link, router, useForm } from '@inertiajs/react';
 import {
     ArrowLeft,
     Download,
+    ExternalLink,
     FileText,
     Paperclip,
     Pencil,
+    Printer,
     RefreshCcw,
     Trash2,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import InputError from '@/components/input-error';
 import { PageHeader } from '@/components/page-header';
@@ -39,6 +41,10 @@ import {
     show as downloadDocument,
     store as storeDocument,
 } from '@/routes/verifications/documents';
+import {
+    latest as latestPdf,
+    show as showPdf,
+} from '@/routes/verifications/pdf';
 import type {
     VerificationFields,
     VerificationOptions,
@@ -84,6 +90,18 @@ type Props = {
         eligibilityStatus: string | null;
         verificationDate: string | null;
     }[];
+    pdf: {
+        available: boolean;
+        latestIsCurrent: boolean | null;
+        versions: {
+            id: string;
+            versionNo: number;
+            reason: string;
+            generatedBy: string;
+            generatedAt: string;
+            sizeBytes: number;
+        }[];
+    };
     can: { edit: boolean; manageDocuments: boolean };
     attachments: { maxKb: number; types: string[] };
     options: VerificationOptions;
@@ -103,7 +121,7 @@ function Value({ children }: { children: ReactNode }) {
 
 function Fields({ items }: { items: [string, ReactNode][] }) {
     return (
-        <dl className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-x-6 gap-y-4">
+        <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(200px,100%),1fr))] gap-x-6 gap-y-4">
             {items.map(([label, value]) => (
                 <div key={label} className="min-w-0">
                     <dt className="text-xs font-bold tracking-wide text-muted-foreground uppercase">
@@ -116,6 +134,31 @@ function Fields({ items }: { items: [string, ReactNode][] }) {
             ))}
         </dl>
     );
+}
+
+/**
+ * Prints a PDF without leaving the page: loads it in a hidden frame and
+ * opens the browser's print dialog. If the browser won't print from a
+ * frame, the PDF opens in a new tab instead, where it can be printed.
+ */
+function printPdf(url: string, onDone: () => void) {
+    const frame = document.createElement('iframe');
+    frame.title = 'PDF for printing';
+    frame.style.cssText =
+        'position:fixed;right:0;bottom:0;width:0;height:0;border:0;';
+    frame.src = url;
+    frame.onload = () => {
+        try {
+            frame.contentWindow?.focus();
+            frame.contentWindow?.print();
+        } catch {
+            window.open(url, '_blank', 'noopener');
+        }
+
+        onDone();
+        window.setTimeout(() => frame.remove(), 60_000);
+    };
+    document.body.appendChild(frame);
 }
 
 function Card({
@@ -144,6 +187,7 @@ export default function VerificationShow({
     history,
     documents,
     otherVerifications,
+    pdf,
     can,
     attachments,
     options,
@@ -154,6 +198,45 @@ export default function VerificationShow({
         null,
     );
     const [fileKey, setFileKey] = useState(0);
+    const [printing, setPrinting] = useState(false);
+    const [refreshPdf, setRefreshPdf] = useState(false);
+
+    // Opening the PDF can make a new version. Refresh the version list when
+    // the user comes back from the PDF tab.
+    useEffect(() => {
+        if (!refreshPdf) {
+            return;
+        }
+
+        const onVisible = () => {
+            if (document.visibilityState === 'visible') {
+                setRefreshPdf(false);
+                router.reload({ only: ['pdf'] });
+            }
+        };
+        document.addEventListener('visibilitychange', onVisible);
+
+        return () =>
+            document.removeEventListener('visibilitychange', onVisible);
+    }, [refreshPdf]);
+
+    const latestVersion = pdf.versions[0] ?? null;
+    const latestUrl = (as: 'preview' | 'print' | 'download') =>
+        latestPdf(meta.id, { query: { as } }).url;
+
+    const print = () => {
+        setPrinting(true);
+        printPdf(latestUrl('print'), () => {
+            setPrinting(false);
+            router.reload({ only: ['pdf'] });
+        });
+    };
+
+    const download = () => {
+        window.location.href = latestUrl('download');
+        // A download doesn't leave the page, so refresh the list shortly after.
+        window.setTimeout(() => router.reload({ only: ['pdf'] }), 4000);
+    };
 
     const submitUpload = (event: React.FormEvent) => {
         event.preventDefault();
@@ -232,14 +315,25 @@ export default function VerificationShow({
                                 Re-verify
                             </Link>
                         </Button>
-                        <Button
-                            variant="outline"
-                            disabled
-                            title="PDFs arrive in Phase 3"
-                        >
-                            <FileText className="size-4" aria-hidden="true" />
-                            PDF (Phase 3)
-                        </Button>
+                        {pdf.available && (
+                            <Button asChild variant="outline">
+                                <a
+                                    href={latestUrl('preview')}
+                                    target="_blank"
+                                    rel="noopener"
+                                    onClick={() => setRefreshPdf(true)}
+                                >
+                                    <FileText
+                                        className="size-4"
+                                        aria-hidden="true"
+                                    />
+                                    Preview PDF
+                                    <span className="sr-only">
+                                        (opens in a new tab)
+                                    </span>
+                                </a>
+                            </Button>
+                        )}
                     </>
                 }
             />
@@ -617,7 +711,7 @@ export default function VerificationShow({
                     </Card>
                 </div>
 
-                <aside className="space-y-6">
+                <aside className="min-w-0 space-y-6">
                     <Card title="Record">
                         <dl className="space-y-3 text-sm">
                             <div>
@@ -654,6 +748,145 @@ export default function VerificationShow({
                                 </div>
                             )}
                         </dl>
+                    </Card>
+
+                    <Card title="PDF">
+                        {!pdf.available ? (
+                            <p className="text-sm text-muted-foreground">
+                                A PDF can be made once the verification is
+                                Completed or Failed.
+                                {pdf.versions.length > 0 &&
+                                    ' Earlier versions are still listed below.'}
+                            </p>
+                        ) : (
+                            <>
+                                <p className="text-sm text-muted-foreground">
+                                    {latestVersion === null
+                                        ? 'No PDF yet. Opening it makes version 1 from the saved record.'
+                                        : pdf.latestIsCurrent
+                                          ? `Version ${latestVersion.versionNo} shows the record as it is now.`
+                                          : `The record changed after version ${latestVersion.versionNo}. Opening the PDF makes version ${latestVersion.versionNo + 1}.`}
+                                </p>
+                                <div className="mt-3 flex flex-wrap gap-2">
+                                    <Button asChild variant="outline" size="sm">
+                                        <a
+                                            href={latestUrl('preview')}
+                                            target="_blank"
+                                            rel="noopener"
+                                            onClick={() => setRefreshPdf(true)}
+                                        >
+                                            <ExternalLink
+                                                className="size-4"
+                                                aria-hidden="true"
+                                            />
+                                            Preview
+                                            <span className="sr-only">
+                                                {' '}
+                                                PDF (opens in a new tab)
+                                            </span>
+                                        </a>
+                                    </Button>
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={print}
+                                        disabled={printing}
+                                    >
+                                        <Printer
+                                            className="size-4"
+                                            aria-hidden="true"
+                                        />
+                                        {printing ? 'Preparing…' : 'Print'}
+                                    </Button>
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={download}
+                                    >
+                                        <Download
+                                            className="size-4"
+                                            aria-hidden="true"
+                                        />
+                                        Download
+                                    </Button>
+                                </div>
+                            </>
+                        )}
+                        {pdf.versions.length > 0 && (
+                            <ul className="mt-4 space-y-2">
+                                {pdf.versions.map((version, i) => (
+                                    <li
+                                        key={version.id}
+                                        className="rounded-lg border border-border px-3 py-2 text-sm"
+                                    >
+                                        <p className="font-semibold">
+                                            Version {version.versionNo}
+                                            {i === 0 && pdf.latestIsCurrent && (
+                                                <span className="ml-2 rounded bg-secondary px-1.5 py-0.5 text-xs font-semibold text-[#14625F]">
+                                                    Current
+                                                </span>
+                                            )}
+                                        </p>
+                                        <p className="text-xs text-muted-foreground">
+                                            {version.reason} ·{' '}
+                                            {version.generatedBy},{' '}
+                                            {formatDateTime(
+                                                version.generatedAt,
+                                            )}{' '}
+                                            · {formatBytes(version.sizeBytes)}
+                                        </p>
+                                        <p className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
+                                            <a
+                                                href={
+                                                    showPdf({
+                                                        verification: meta.id,
+                                                        pdfVersion: version.id,
+                                                    }).url
+                                                }
+                                                target="_blank"
+                                                rel="noopener"
+                                                className="font-semibold text-[#14625F] underline-offset-2 hover:underline"
+                                            >
+                                                Open
+                                                <span className="sr-only">
+                                                    {' '}
+                                                    version {
+                                                        version.versionNo
+                                                    }{' '}
+                                                    (opens in a new tab)
+                                                </span>
+                                            </a>
+                                            <a
+                                                href={
+                                                    showPdf(
+                                                        {
+                                                            verification:
+                                                                meta.id,
+                                                            pdfVersion:
+                                                                version.id,
+                                                        },
+                                                        {
+                                                            query: {
+                                                                as: 'download',
+                                                            },
+                                                        },
+                                                    ).url
+                                                }
+                                                className="font-semibold text-[#14625F] underline-offset-2 hover:underline"
+                                            >
+                                                Download
+                                                <span className="sr-only">
+                                                    {' '}
+                                                    version {version.versionNo}
+                                                </span>
+                                            </a>
+                                        </p>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
                     </Card>
 
                     <Card title="Attachments">

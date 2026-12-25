@@ -145,6 +145,14 @@ class VerificationRecord extends Model
         return $this->status === VerificationStatus::Completed;
     }
 
+    /**
+     * PDFs are made only for finished outcomes: Completed or Failed.
+     */
+    public function canHavePdf(): bool
+    {
+        return in_array($this->status, [VerificationStatus::Completed, VerificationStatus::Failed], true);
+    }
+
     public function isFull(): bool
     {
         return $this->form_type === FormType::Full;
@@ -252,5 +260,13 @@ class VerificationRecord extends Model
     public function documents(): HasMany
     {
         return $this->hasMany(VerificationDocument::class, 'verification_id')->orderBy('created_at');
+    }
+
+    /**
+     * @return HasMany<PdfVersion, $this>
+     */
+    public function pdfVersions(): HasMany
+    {
+        return $this->hasMany(PdfVersion::class, 'verification_id')->orderByDesc('version_no');
     }
 }

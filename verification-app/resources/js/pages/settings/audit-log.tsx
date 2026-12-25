@@ -47,6 +47,7 @@ const groupLabels: Record<string, string> = {
     verification: 'Verifications',
     patient: 'Patients',
     document: 'Attachments',
+    pdf: 'PDFs',
 };
 
 const selectClass =

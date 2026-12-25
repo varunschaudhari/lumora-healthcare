@@ -4,6 +4,7 @@ namespace Tests\Feature\Verifications;
 
 use App\Enums\EligibilityStatus;
 use App\Enums\VerificationStatus;
+use App\Models\AuditLog;
 use App\Models\Client;
 use App\Models\Patient;
 use App\Models\User;
@@ -60,6 +61,34 @@ class VerificationFormTest extends VerificationTestCase
         $this->assertSame(2, $record->customFields()->count());
 
         $this->assertPagesShow($payload, $record);
+    }
+
+    public function test_a_full_form_at_its_largest_allowed_size_saves_and_is_audited(): void
+    {
+        $text = fn (int $length, string $seed): string => substr(str_repeat($seed.' payer wording to fill the field. ', 200), 0, $length);
+        $payload = $this->fullPayload(['remarks' => $text(5000, 'Remarks')]);
+
+        foreach (['missing_tooth_notes', 'replacement_limitations', 'downgrade_provisions', 'alternate_benefits', 'age_limitations',
+            'exclusions', 'coordination_of_benefits', 'out_of_network_benefits', 'claim_submission_address', 'payer_contact_details'] as $field) {
+            $payload[$field] = $text(5000, $field);
+        }
+        foreach (array_keys($payload['benefits']) as $category) {
+            $payload['benefits'][$category]['restrictions'] = $text(1000, 'Restriction');
+            $payload['benefits'][$category]['notes'] = $text(1000, 'Note');
+        }
+        $payload['frequency_limits'] = [];
+        $payload['custom_fields'] = [];
+        for ($i = 1; $i <= 30; $i++) {
+            $payload['frequency_limits'][] = ['procedure_key' => 'other', 'procedure_label' => "Procedure {$i}", 'limit_text' => $text(190, 'Limit'), 'last_service_date' => null, 'notes' => $text(1000, 'Notes')];
+            $payload['custom_fields'][] = ['label' => "Field {$i}", 'value' => $text(2000, 'Value')];
+        }
+
+        $record = $this->createThroughForm($payload);
+
+        $this->assertSame(30, $record->customFields()->count());
+        $this->assertSame(30, $record->frequencyLimits()->count());
+        $created = AuditLog::query()->where('action', 'verification.created')->sole();
+        $this->assertSame($payload['custom_fields'][29]['value'], $created->changes['custom_fields.29.value']['new'] ?? null);
     }
 
     public function test_editing_a_full_form_saves_the_changed_rows_exactly(): void
