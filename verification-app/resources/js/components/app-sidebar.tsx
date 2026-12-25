@@ -20,27 +20,28 @@ import {
     SidebarMenuButton,
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
+import { useCurrentUrl } from '@/hooks/use-current-url';
 import { dashboard } from '@/routes';
 import { index as employeesIndex } from '@/routes/employees';
 import { index as settingsIndex } from '@/routes/settings';
+import { create, index as verificationsIndex } from '@/routes/verifications';
 import type { NavItem } from '@/types';
 
 export function AppSidebar() {
     const { auth, session } = usePage().props;
+    const { currentUrl } = useCurrentUrl();
 
     const items: NavItem[] = [
         { title: 'Dashboard', href: dashboard(), icon: LayoutGrid },
-        {
-            title: 'New Verification',
-            href: '#',
-            icon: FilePlus2,
-            comingIn: 'Phase 2',
-        },
+        { title: 'New Verification', href: create(), icon: FilePlus2 },
         {
             title: 'All Verifications',
-            href: '#',
+            href: verificationsIndex(),
             icon: ClipboardList,
-            comingIn: 'Phase 2',
+            // A record and its edit page belong here; the new-verification page doesn't.
+            isActive:
+                currentUrl.startsWith('/verifications') &&
+                !currentUrl.startsWith('/verifications/create'),
         },
         {
             title: 'Patient Search',

@@ -10,8 +10,8 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Phase 1 dashboard frame. Verification figures arrive in Phase 2 and are
- * always counted from saved records; nothing here is made up.
+ * The dashboard frame. Verification figures arrive with the reports in
+ * Phase 5 and are always counted from saved records; nothing here is made up.
  */
 class DashboardController extends Controller
 {

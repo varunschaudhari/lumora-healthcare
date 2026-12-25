@@ -16,6 +16,7 @@ type Log = {
     subject: string | null;
     meta: Record<string, unknown> | null;
     changes: Record<string, Change> | null;
+    reason: string | null;
     ip: string | null;
 };
 
@@ -43,6 +44,9 @@ const groupLabels: Record<string, string> = {
     user: 'Staff accounts',
     client: 'Practices',
     insurance_company: 'Insurance companies',
+    verification: 'Verifications',
+    patient: 'Patients',
+    document: 'Attachments',
 };
 
 const selectClass =
@@ -241,6 +245,12 @@ export default function AuditLog({
                                     {log.practice ?? '—'}
                                 </td>
                                 <td className="border-b border-border px-4 py-3 text-xs">
+                                    {log.reason && (
+                                        <div>
+                                            Reason:{' '}
+                                            <strong>{log.reason}</strong>
+                                        </div>
+                                    )}
                                     {log.meta &&
                                         Object.entries(log.meta).map(
                                             ([key, value]) => (

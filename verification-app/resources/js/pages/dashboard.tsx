@@ -10,6 +10,7 @@ import {
 } from '@/components/ui/select';
 import { dashboard } from '@/routes';
 import { index as employeesIndex } from '@/routes/employees';
+import { index as verificationsIndex } from '@/routes/verifications';
 
 type Practice = { id: string; name: string; code: string };
 
@@ -178,16 +179,21 @@ export default function Dashboard({
                     />
                     <div>
                         <h2 className="text-lg font-bold">
-                            Verification figures arrive with Phase 2
+                            Verification figures arrive with Phase 5
                         </h2>
                         <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-                            Totals, short and full forms, completed, failed and
-                            pending verifications, trends and failure reasons
-                            will appear here once verifications can be saved.
-                            They are always counted from saved records, so this
-                            space stays empty until then rather than showing
-                            sample numbers.
+                            Verifications can now be saved. Totals, short and
+                            full forms, completed, failed and pending
+                            verifications, trends and failure reasons arrive
+                            with the reports in Phase 5. They will always be
+                            counted from saved records, never sample numbers.
                         </p>
+                        <Link
+                            href={verificationsIndex()}
+                            className="mt-3 inline-flex text-sm font-semibold text-[#14625F] underline-offset-2 hover:underline"
+                        >
+                            See all verifications
+                        </Link>
                     </div>
                 </div>
             </section>

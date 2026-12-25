@@ -11,8 +11,3 @@ parameters:
         - routes/
 
     level: 7
-
-    ignoreErrors:
-        # Used by the practice-owned models that arrive in Phase 2; tested in PracticeAccessTest.
-        - identifier: trait.unused
-          path: app/Models/Concerns/BelongsToClient.php

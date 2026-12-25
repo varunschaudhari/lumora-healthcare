@@ -38,6 +38,16 @@ return [
         'retention_years' => 6,
     ],
 
+    // Secret for the searchable hashes of encrypted fields (date of birth, member ID).
+    // Generate once per environment and never change it, or exact-match search stops working.
+    'blind_index_key' => env('BLIND_INDEX_KEY'),
+
+    'attachments' => [
+        // Largest file, in kilobytes.
+        'max_kb' => 10240,
+        'types' => ['pdf', 'png', 'jpg', 'jpeg', 'webp'],
+    ],
+
     // Reports and "today" are calculated in this timezone.
     'report_timezone' => env('LUMORA_REPORT_TIMEZONE', 'America/Chicago'),
 

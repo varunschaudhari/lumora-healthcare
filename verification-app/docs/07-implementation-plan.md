@@ -6,10 +6,9 @@ One phase at a time. Each phase ends with its tests passing in CI and a short de
 
 > **Status (24 December 2026): built and passing locally, except the staging deploy.**
 >
-> - **Built:** items 1 to 8 below; all 74 tests pass on MariaDB, with clean code style, static analysis, front-end lint and TypeScript checks.
+> - **Built:** items 1 to 8 below; all 80 tests pass on MariaDB and MySQL 8.4, with clean code style, static analysis, front-end lint and TypeScript checks.
 > - **Waiting:** item 9, the staging deploy. It needs the host details in open question 1 (PHP version, SSH or Terminal, cron).
 > - **Defaults used until Lumora answers:** the open questions about the web address (`verify.lumora-healthcare.com`) and the reporting timezone (US Central).
-> - **Not yet needed:** the record number format, which waits for Phase 2.
 
 **Build**
 
@@ -31,6 +30,17 @@ One phase at a time. Each phase ends with its tests passing in CI and a short de
 - **Audit:** every admin action writes an audit row.
 
 ## Phase 2: Short and full forms, records and statuses
+
+> **Status (25 December 2026): built and passing locally.**
+>
+> - **Built:** items 1 to 7 below, attachments included. All 140 tests pass on MariaDB (60 of them new for Phase 2), with clean code style, static analysis, front-end lint and TypeScript checks. MySQL 8.4 is covered by CI on GitHub.
+> - **Lumora's answers used:** record numbers like `VER-2026-001234`; a confirmed termination is Completed with eligibility Terminated; editing a Completed record needs a reason.
+> - **Rules the app enforces:**
+>     - Patients are never merged: a possible match must be chosen, or confirmed as a different person.
+>     - A saved record never goes back to Draft.
+>     - The form type is fixed after the first save; Re-verify starts a new record with the other form.
+>     - Attaching or removing files follows the edit rule. Anyone who can see the practice can download.
+> - **Dashboard figures** stay empty until Phase 5, rather than showing sample numbers.
 
 **Build**
 

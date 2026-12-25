@@ -1,6 +1,6 @@
 # 2. Database schema (proposal)
 
-MySQL 8.0+ or MariaDB 10.6+, InnoDB, `utf8mb4`. Every table below becomes a Laravel migration in Phase 1 and Phase 2. Nothing here is built yet.
+MySQL 8.0+ or MariaDB 10.6+, InnoDB, `utf8mb4`. The Phase 1 and Phase 2 tables are built as Laravel migrations. `pdf_versions` (Phase 3) and the import tables (Phase 6) are not built yet.
 
 ## 1. Conventions
 
@@ -111,7 +111,7 @@ Patients are **never merged automatically**. When a new verification or import r
 
 | Group        | Columns                                                                                                                                                                                                                                                                                    |
 | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Identity     | `id` (ULID), `record_number` (unique, `VER-YYYY-NNNNNN`), `client_id`, `form_type` (`short` \| `full`)                                                                                                                                                                                     |
+| Identity     | `id` (ULID), `record_number` (unique, `VER-YYYY-NNNNNN`), `client_id`, `form_type` (`short` \| `full`, fixed after the first save), `previous_verification_id` (set by Re-verify)                                                                                                          |
 | Patient      | `patient_id`, `subscriber_id`, `relationship_to_subscriber` (`self` \| `spouse` \| `child` \| `other`), `date_of_service`                                                                                                                                                                  |
 | Insurance    | `insurance_company_id`, `plan_name`, `member_id_enc`, `member_id_bidx`, `group_name`, `group_number`, `payer_id`                                                                                                                                                                           |
 | Eligibility  | `verification_date`, `eligibility_status` (`active` \| `inactive` \| `terminated` \| `not_yet_effective` \| `unknown`, null while a draft), `effective_date`, `termination_date`, `individual_deductible`, `remaining_individual_deductible`, `annual_maximum`, `remaining_annual_maximum` |
@@ -155,11 +155,11 @@ Check constraints:
 
 **`verification_status_history`**: `id`, `verification_id`, `client_id`, `from_status`, `to_status`, `failure_reason`, `comment`, `changed_by`, `changed_at`. It is written in the same transaction as every status change, and it powers the "failed attempts" productivity figure.
 
-**`verification_documents`**: `id`, `verification_id`, `client_id`, `original_name`, `storage_path` (random name, encrypted file), `mime_type`, `size_bytes`, `sha256`, `uploaded_by`, `created_at`.
+**`verification_documents`**: `id`, `verification_id`, `client_id`, `original_name`, `storage_path` (random name, encrypted file), `mime_type`, `size_bytes`, `sha256`, `uploaded_by`, `created_at`, `removed_at`, `removed_by`. Removing an attachment deletes the file and clears `storage_path`, but keeps the row.
 
 **`pdf_versions`**: `id`, `verification_id`, `client_id`, `version_no`, `record_lock_version`, `form_type`, `storage_path`, `sha256`, `size_bytes`, `data_snapshot_enc` (the exact record data the PDF was made from), `reason` (`first` \| `after_edit` \| `manual`), `generated_by`, `generated_at`. Unique `(verification_id, version_no)`. A new version is created only when `lock_version` has changed since the last PDF.
 
-**`verification_number_sequences`**: `year` (PK), `last_number`. Incremented under a row lock, so two saves never get the same number.
+**`verification_number_sequences`**: `year` (PK), `last_number`. Incremented by one `INSERT … ON DUPLICATE KEY UPDATE` statement, which locks the row straight away, so two saves never get the same number and can't deadlock. The year follows the reporting timezone.
 
 ### Import, audit and settings
 
@@ -178,6 +178,7 @@ Check constraints:
 | action                   | e.g. `auth.login`, `auth.login_failed`, `auth.mfa_reset`, `verification.viewed`, `verification.created`, `verification.updated`, `verification.status_changed`, `pdf.generated`, `pdf.downloaded`, `export.csv`, `import.completed`, `user.assigned`, `user.deactivated` |
 | subject_type, subject_id | the record acted on                                                                                                                                                                                                                                                      |
 | changes_enc              | encrypted JSON of changed fields, old → new                                                                                                                                                                                                                              |
+| reason                   | encrypted text: why the change was made, such as the required reason for editing a Completed verification                                                                                                                                                                |
 | meta                     | JSON without PHI, e.g. the PDF version number                                                                                                                                                                                                                            |
 | ip_address, user_agent   |                                                                                                                                                                                                                                                                          |
 

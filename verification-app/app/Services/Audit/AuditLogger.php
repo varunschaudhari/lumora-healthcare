@@ -9,8 +9,8 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 
 /**
- * Writes the audit log. Field changes are stored encrypted; `meta` must never
- * hold patient information.
+ * Writes the audit log. Field changes and reasons are stored encrypted;
+ * `meta` must never hold patient information.
  */
 final class AuditLogger
 {
@@ -35,6 +35,7 @@ final class AuditLogger
         array $changes = [],
         array $meta = [],
         ?User $actor = null,
+        ?string $reason = null,
     ): AuditLog {
         $request = app()->bound('request') ? request() : null;
         $actor ??= Auth::user();
@@ -47,6 +48,7 @@ final class AuditLogger
             'subject_type' => $subject !== null ? Str::snake(class_basename($subject)) : null,
             'subject_id' => $subject?->getKey(),
             'changes' => $changes === [] ? null : $changes,
+            'reason' => $reason,
             'meta' => $meta === [] ? null : $meta,
             'ip_address' => $request?->ip(),
             'user_agent' => $request?->userAgent() !== null ? Str::limit($request->userAgent(), 250, '') : null,

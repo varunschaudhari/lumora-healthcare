@@ -40,7 +40,10 @@ export function NavMain({ items }: { items: NavItem[] }) {
                         <SidebarMenuItem key={item.title}>
                             <SidebarMenuButton
                                 asChild
-                                isActive={isCurrentOrParentUrl(item.href)}
+                                isActive={
+                                    item.isActive ??
+                                    isCurrentOrParentUrl(item.href)
+                                }
                                 tooltip={{ children: item.title }}
                                 className="h-10 font-semibold data-[active=true]:[&>svg]:text-[#F7C97E]"
                             >

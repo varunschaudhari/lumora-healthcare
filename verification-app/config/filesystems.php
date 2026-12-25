@@ -33,8 +33,20 @@ return [
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),
-            'serve' => true,
+            // Private files are never served by URL; downloads go through checked routes.
+            'serve' => false,
             'throw' => false,
+            'report' => false,
+        ],
+
+        // Encrypted verification attachments. Never served directly: downloads
+        // go through a permission-checked route.
+        'verification_documents' => [
+            'driver' => 'local',
+            'root' => storage_path('app/private/verification-documents'),
+            'visibility' => 'private',
+            'serve' => false,
+            'throw' => true,
             'report' => false,
         ],
 

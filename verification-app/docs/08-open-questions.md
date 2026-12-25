@@ -1,6 +1,6 @@
 # 8. Open questions for Lumora
 
-Answers to questions 1 to 4 are needed before Phase 1 starts. The others can be answered during the phase that needs them, which is shown after each question.
+Each question shows the phase that needs its answer. Answered questions say so in **bold**, with the date.
 
 ## Hosting and setup
 
@@ -13,14 +13,20 @@ Answers to questions 1 to 4 are needed before Phase 1 starts. The others can be 
     - whether the host will sign a HIPAA BAA, which most shared hosts won't
 2. **App address (Phase 1).** Is `verify.lumora-healthcare.com` fine, with `verify-staging.lumora-healthcare.com` for testing?
 3. **Record number format (Phase 1).** `VER-2026-001234` (one sequence for all practices, restarting each year), or a per-practice prefix such as `NS-2026-0001`?
+    - **Answered 25 December 2026:** `VER-2026-001234`. The year follows US Central time.
 4. **Size (Phase 1).** Roughly how many employees, practices and verifications a month? The design assumes about 10 employees, 10 practices and 1,500 verifications a month.
 
 ## Forms and rules
 
 5. **"Policy terminated" (Phase 2).** The plan lists it as a _failure_ reason, but it also says eligibility and verification outcome must be tracked separately. If the payer confirms the policy is terminated, is that a **Completed** verification with eligibility **Terminated**? Or should it stay a failure reason, for cases where the call couldn't confirm anything?
+    - **Answered 25 December 2026:** a confirmed termination is a Completed verification with eligibility Terminated.
+    - The failure reason stays, labelled "Policy terminated (not confirmed)", for calls that couldn't confirm the details.
 6. **Eligibility status values (Phase 2).** Is the list Active, Inactive, Terminated, Not yet effective and Unknown right? Anything to add?
+    - **Built with this list.** A value can be added later without changing the database.
 7. **Patient name (Phase 2).** The mockup splits it into first and last name, which makes search and duplicate checks reliable. Is that fine for your team?
+    - **Built with first and last name.** Please confirm during the Phase 2 review.
 8. **Editing completed records (Phase 2).** Should a change to a Completed record require a short reason? The reason would be stored in the audit log.
+    - **Answered 25 December 2026:** yes. The reason is required, stored encrypted in the audit log, and shown in the record's status history.
 
 ## Reports
 

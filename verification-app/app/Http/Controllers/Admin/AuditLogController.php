@@ -47,6 +47,7 @@ class AuditLogController extends Controller
                 'subject' => $log->subject_type !== null ? $log->subject_type.' '.$log->subject_id : null,
                 'meta' => $log->meta,
                 'changes' => $log->changes,
+                'reason' => $log->reason,
                 'ip' => $log->ip_address,
             ]);
 
@@ -59,7 +60,7 @@ class AuditLogController extends Controller
                 'to' => $filters['to'] ?? null,
             ],
             'users' => User::query()->orderBy('name')->get(['id', 'name']),
-            'actionGroups' => ['auth', 'user', 'client', 'insurance_company'],
+            'actionGroups' => ['auth', 'user', 'client', 'insurance_company', 'verification', 'patient', 'document'],
             'timezone' => $timezone,
         ]);
     }

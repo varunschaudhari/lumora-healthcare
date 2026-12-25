@@ -11,6 +11,9 @@ use App\Http\Controllers\Auth\InvitationController;
 use App\Http\Controllers\Auth\KeepAliveController;
 use App\Http\Controllers\Auth\TwoFactorSetupController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\PatientMatchController;
+use App\Http\Controllers\VerificationController;
+use App\Http\Controllers\VerificationDocumentController;
 use Illuminate\Auth\Middleware\RequirePassword;
 use Illuminate\Support\Facades\Route;
 
@@ -34,6 +37,19 @@ Route::middleware('auth')->group(function () {
 
     Route::middleware('mfa')->group(function () {
         Route::get('dashboard', DashboardController::class)->name('dashboard');
+
+        // Verifications. Records from practices the user can't see are "not found" (404).
+        Route::post('verifications/patient-matches', PatientMatchController::class)
+            ->middleware('throttle:60,1')
+            ->name('verifications.patient-matches');
+        Route::resource('verifications', VerificationController::class)->except(['destroy']);
+        Route::post('verifications/{verification}/documents', [VerificationDocumentController::class, 'store'])
+            ->middleware('throttle:30,1')
+            ->name('verifications.documents.store');
+        Route::get('verifications/{verification}/documents/{document}', [VerificationDocumentController::class, 'show'])
+            ->name('verifications.documents.show');
+        Route::delete('verifications/{verification}/documents/{document}', [VerificationDocumentController::class, 'destroy'])
+            ->name('verifications.documents.destroy');
 
         // Your own account.
         Route::prefix('account')->name('account.')->group(function () {

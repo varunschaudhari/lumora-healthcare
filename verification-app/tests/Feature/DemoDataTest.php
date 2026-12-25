@@ -4,7 +4,9 @@ namespace Tests\Feature;
 
 use App\Models\Client;
 use App\Models\InsuranceCompany;
+use App\Models\Patient;
 use App\Models\User;
+use App\Models\VerificationRecord;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use RuntimeException;
@@ -24,6 +26,15 @@ class DemoDataTest extends TestCase
         $this->assertSame(6, InsuranceCompany::query()->count());
         $this->assertSame(4, User::query()->count());
         $this->assertSame(0, User::query()->where('email', 'not like', '%@example.com')->count());
+
+        // Verifications for made-up patients, in every status, not duplicated by a second run.
+        $this->assertSame(6, VerificationRecord::query()->count());
+        $this->assertSame(
+            ['completed', 'draft', 'failed', 'pending'],
+            VerificationRecord::query()->distinct()->orderBy('status')->pluck('status')->map(fn ($status) => $status->value)->all(),
+        );
+        $this->assertSame(0, Patient::query()->whereNotIn('last_name', ['Sample', 'Example', 'Placeholder', 'Demo'])->count());
+        $this->assertSame(0, VerificationRecord::query()->get()->filter(fn (VerificationRecord $r) => $r->member_id !== null && ! str_starts_with($r->member_id, 'DEMO'))->count());
     }
 
     public function test_demo_data_refuses_to_load_in_production(): void
