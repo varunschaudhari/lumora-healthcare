@@ -29,6 +29,33 @@ class VerificationRecordPolicy
     }
 
     /**
+     * Taking unassigned work: anyone who can see an open verification.
+     * (Whether it's still unassigned is checked as it's claimed.)
+     */
+    public function claim(User $user, VerificationRecord $record): bool
+    {
+        return $record->isOpenWork() && $this->access->canAccess($user, $record->client_id);
+    }
+
+    /**
+     * Handing work back: the person it's assigned to, or an admin.
+     */
+    public function release(User $user, VerificationRecord $record): bool
+    {
+        return $record->isOpenWork()
+            && $record->assigned_to !== null
+            && ($record->assigned_to === $user->getKey() || $user->isAdmin());
+    }
+
+    /**
+     * Giving work to someone: admins only.
+     */
+    public function assign(User $user, VerificationRecord $record): bool
+    {
+        return $user->isAdmin() && $record->isOpenWork();
+    }
+
+    /**
      * Attaching or removing files follows the same rule as editing.
      */
     public function manageDocuments(User $user, VerificationRecord $record): bool

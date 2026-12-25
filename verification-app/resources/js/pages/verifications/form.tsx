@@ -37,6 +37,8 @@ type Props = {
     insuranceCompanies: InsuranceCompanyOption[];
     options: VerificationOptions;
     today: string;
+    /** Suggested for "Retry on" when the insurance company was unavailable. */
+    nextWorkingDay: string;
     record: {
         id: string;
         recordNumber: string;
@@ -47,6 +49,9 @@ type Props = {
         id: string;
         recordNumber: string;
         verificationDate: string | null;
+        /** Started from a failed verification: a retry of the same request. */
+        isRetry?: boolean;
+        attempt?: number;
     } | null;
 };
 
@@ -122,6 +127,7 @@ export default function VerificationForm({
     insuranceCompanies,
     options,
     today,
+    nextWorkingDay,
     record,
     previous,
 }: Props) {
@@ -205,12 +211,15 @@ export default function VerificationForm({
         label: string,
         choices: Option[],
         placeholder = 'Choose…',
+        onPick?: (value: string) => void,
     ) => (
         <div className="grid content-start gap-1.5">
             <Label htmlFor={name}>{label}</Label>
             <Select
                 value={(data[name] as string | null) ?? ''}
-                onValueChange={(value) => set(name, value)}
+                onValueChange={(value) =>
+                    onPick ? onPick(value) : set(name, value)
+                }
             >
                 <SelectTrigger
                     id={name}
@@ -323,9 +332,11 @@ export default function VerificationForm({
                           : 'Short verification'
                 }
                 description={
-                    previous
-                        ? `Re-verifying ${previous.recordNumber}. The patient and insurance details are copied; eligibility and benefits start blank so they are confirmed again. ${previous.recordNumber} is not changed.`
-                        : 'Enter what the insurance company stated. Leave an amount blank when it was not stated: blank is not $0.'
+                    previous?.isRetry
+                        ? `Retry of ${previous.recordNumber} (attempt ${previous.attempt ?? 2}). The patient, insurance and date of service are copied; eligibility and benefits start blank. ${previous.recordNumber} stays as it is, with its failure.`
+                        : previous
+                          ? `Re-verifying ${previous.recordNumber}. The patient and insurance details are copied; eligibility and benefits start blank so they are confirmed again. ${previous.recordNumber} is not changed.`
+                          : 'Enter what the insurance company stated. Leave an amount blank when it was not stated: blank is not $0.'
                 }
             />
 
@@ -1063,6 +1074,28 @@ export default function VerificationForm({
                                 'failure_reason',
                                 'Failure reason',
                                 options.failureReasons,
+                                'Choose…',
+                                (reason) =>
+                                    form.setData((current) => {
+                                        const wasSuggested =
+                                            current.retry_on === nextWorkingDay;
+                                        // An unavailable insurance company is worth trying again next working day.
+                                        const retry =
+                                            reason === 'payer_unavailable'
+                                                ? (current.retry_on ??
+                                                  nextWorkingDay)
+                                                : wasSuggested &&
+                                                    current.failure_reason ===
+                                                        'payer_unavailable'
+                                                  ? null
+                                                  : current.retry_on;
+
+                                        return {
+                                            ...current,
+                                            failure_reason: reason,
+                                            retry_on: retry,
+                                        };
+                                    }),
                             )}
                             {area(
                                 'failure_comment',
@@ -1070,6 +1103,12 @@ export default function VerificationForm({
                                     ? 'What happened'
                                     : 'Comments (optional)',
                                 2,
+                            )}
+                            {text(
+                                'retry_on',
+                                'Retry on (optional)',
+                                { type: 'date' },
+                                'It comes back to the worklist that day. Leave empty to wait for the practice’s corrected details.',
                             )}
                         </div>
                     )}

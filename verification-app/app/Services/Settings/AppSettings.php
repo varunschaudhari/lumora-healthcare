@@ -14,6 +14,11 @@ final class AppSettings
 {
     public const WORKING_DAYS = 'reports.working_days';
 
+    public const DUE_LEAD_DAYS = 'worklist.due_lead_days';
+
+    /** The most working days before the date of service a verification can be due. */
+    public const MAX_DUE_LEAD_DAYS = 10;
+
     public function __construct(private readonly AuditLogger $audit) {}
 
     /**
@@ -46,6 +51,33 @@ final class AppSettings
         $this->audit->record('setting.changed', null, null, [
             self::WORKING_DAYS => ['old' => $before, 'new' => $after],
         ], ['key' => self::WORKING_DAYS], $actor);
+    }
+
+    /**
+     * How many working days before its date of service a verification is due.
+     */
+    public function dueLeadDays(): int
+    {
+        $stored = Setting::query()->find(self::DUE_LEAD_DAYS)?->value;
+        $days = is_numeric($stored) ? (int) $stored : (int) config('lumora.worklist.due_lead_days');
+
+        return max(0, min(self::MAX_DUE_LEAD_DAYS, $days));
+    }
+
+    public function setDueLeadDays(int $days, User $actor): void
+    {
+        $before = $this->dueLeadDays();
+        $after = max(0, min(self::MAX_DUE_LEAD_DAYS, $days));
+
+        if ($before === $after) {
+            return;
+        }
+
+        Setting::query()->updateOrCreate(['key' => self::DUE_LEAD_DAYS], ['value' => $after, 'updated_by' => $actor->getKey()]);
+
+        $this->audit->record('setting.changed', null, null, [
+            self::DUE_LEAD_DAYS => ['old' => $before, 'new' => $after],
+        ], ['key' => self::DUE_LEAD_DAYS], $actor);
     }
 
     /**

@@ -22,7 +22,7 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
                         title: 'Insurance companies',
                         href: insuranceCompanies(),
                     },
-                    { title: 'Reports', href: reportSettings() },
+                    { title: 'Working days', href: reportSettings() },
                     { title: 'Security', href: security() },
                     { title: 'Audit log', href: auditLog() },
                     { title: 'Data import', href: importsIndex() },

@@ -18,6 +18,8 @@ use App\Services\Audit\AuditLogger;
 use App\Services\Verifications\PatientMatcher;
 use App\Services\Verifications\VerificationData;
 use App\Services\Verifications\VerificationNumbers;
+use App\Services\Worklist\DueDates;
+use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -35,6 +37,11 @@ use Illuminate\Validation\ValidationException;
  *   opened (lock_version).
  * - A Completed record changes only for staff allowed to edit completed
  *   records, and only with a reason.
+ *
+ * Worklist fields are set here too: a new verification is assigned to whoever
+ * starts it (imports stay unassigned), open work gets its due date, a retry
+ * date is kept only while it's Failed, and a retry of a failed verification
+ * is the next attempt.
  */
 final class SaveVerification
 {
@@ -48,6 +55,7 @@ final class SaveVerification
         private readonly AuditLogger $audit,
         private readonly PatientMatcher $matcher,
         private readonly VerificationNumbers $numbers,
+        private readonly DueDates $dueDates,
     ) {}
 
     /**
@@ -78,7 +86,15 @@ final class SaveVerification
                     'source' => $import !== null ? 'import' : 'manual',
                     'import_id' => $import?->importId,
                 ]);
-                $record->previous_verification_id = $this->previousVerificationId($clientId, $data);
+                $previous = $this->previousVerification($clientId, $data);
+                $record->previous_verification_id = $previous?->id;
+                // Retrying a failed verification is its next attempt; re-verifying a finished one starts again at 1.
+                $record->attempt = $previous?->status === VerificationStatus::Failed ? min(255, $previous->attempt + 1) : 1;
+
+                if ($import === null) {
+                    $record->assigned_to = $actor->getKey();
+                    $record->assigned_at = now();
+                }
             }
 
             $toStatus = VerificationStatus::from((string) $data['status']);
@@ -96,7 +112,13 @@ final class SaveVerification
             if ($toStatus !== VerificationStatus::Failed) {
                 $record->failure_reason = null;
                 $record->failure_comment = null;
+                $record->retry_on = null;
             }
+
+            // Open work is due before the appointment; finished work isn't due.
+            $record->due_on = in_array($toStatus, [VerificationStatus::Draft, VerificationStatus::Pending], true)
+                ? CarbonImmutable::parse($this->dueDates->dueOn($record->date_of_service, $record->created_at ?? now()))
+                : null;
 
             if ($toStatus === VerificationStatus::Completed && $fromStatus !== VerificationStatus::Completed) {
                 $record->completed_at = $import->happenedAt ?? now();
@@ -178,9 +200,11 @@ final class SaveVerification
     }
 
     /**
+     * The earlier verification this one starts from (Re-verify or Retry).
+     *
      * @param  array<string, mixed>  $data
      */
-    private function previousVerificationId(string $clientId, array $data): ?string
+    private function previousVerification(string $clientId, array $data): ?VerificationRecord
     {
         $previousId = $data['previous_verification_id'] ?? null;
 
@@ -188,13 +212,13 @@ final class SaveVerification
             return null;
         }
 
-        $exists = VerificationRecord::query()->where('client_id', $clientId)->whereKey($previousId)->exists();
+        $previous = VerificationRecord::query()->where('client_id', $clientId)->whereKey($previousId)->first(['id', 'status', 'attempt']);
 
-        if (! $exists) {
+        if ($previous === null) {
             throw ValidationException::withMessages(['previous_verification_id' => 'The earlier verification was not found in this practice.']);
         }
 
-        return (string) $previousId;
+        return $previous;
     }
 
     /**

@@ -72,7 +72,7 @@ Mark each step: ✅ Pass, ❌ Fail (with a note), or ⚠️ Passed but confusing
 | F1  | Invite a new employee, assign them one practice                   | The invitation email arrives; after signing in they see only that practice     |        |
 | F2  | Deactivate that employee while they're signed in                  | They're signed out on their next click                                         |        |
 | F3  | Add a practice and an insurance company with another name (alias) | Both appear in the new-verification form                                       |        |
-| F4  | Change the working days in Settings → Reports                     | "Per working day" in the productivity report changes                           |        |
+| F4  | Change the working days in Settings → Working days                | "Per working day" in the productivity report changes, and open due dates move  |        |
 | F5  | Open the audit log and filter by your own account                 | Your sign-ins, views, saves and downloads, with no patient details in the list |        |
 
 ## G. Importing a sheet (admin, fake data only)
@@ -83,6 +83,17 @@ Mark each step: ✅ Pass, ❌ Fail (with a note), or ⚠️ Passed but confusing
 | G2  | Check the rows                                                                                    | Counts of ready rows, possible duplicates and errors; each error names the row and the problem     |        |
 | G3  | Decide each possible duplicate, then import                                                       | The imported verifications appear under that practice, credited to the employee named in the sheet |        |
 | G4  | Upload the same file again                                                                        | A warning that it was uploaded before                                                              |        |
+
+## H. Worklist
+
+| #   | Do this                                                                                                          | You should see                                                                                                                                               | Result |
+| --- | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------ |
+| H1  | Create a Pending verification with a date of service next week, then open **Worklist**                           | It's under **Mine**, due 2 working days before that date; the dashboard strip counts it                                                                      |        |
+| H2  | As an admin, assign it to a colleague from the Worklist; then, as the colleague, open their Worklist             | It has moved to them. Someone without access to that practice isn't offered in the list                                                                      |        |
+| H3  | As the colleague, **Hand back** the verification; as someone else in that practice, **Claim** it from Unassigned | It moves to whoever claimed it. If two people claim at once, the second is told who has it                                                                   |        |
+| H4  | Save a verification as Failed with "Insurance company unavailable"                                               | **Retry on** is filled in with the next working day; on that day it comes back to the worklist                                                               |        |
+| H5  | Use **Retry** on it                                                                                              | A new verification opens with the patient, insurance and date of service filled in, marked attempt 2; the failed one stays as it was and leaves the worklist |        |
+| H6  | Save a Failed verification with "Member ID mismatch" and no retry date                                           | It's listed under **Waiting for practice**, not under Mine                                                                                                   |        |
 
 ## Sign-off
 

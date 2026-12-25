@@ -30,10 +30,12 @@ use Illuminate\Support\Facades\Crypt;
  * @property string $client_id
  * @property FormType $form_type
  * @property string|null $previous_verification_id
+ * @property int $attempt 1 for a first try; a retry of a failed verification is that one's attempt + 1.
  * @property string $patient_id
  * @property string|null $subscriber_id
  * @property Relationship|null $relationship_to_subscriber
  * @property CarbonImmutable|null $date_of_service
+ * @property CarbonImmutable|null $due_on Open work only: when it's due (App\Services\Worklist\DueDates).
  * @property string|null $insurance_company_id
  * @property string|null $plan_name
  * @property string|null $member_id Stored encrypted.
@@ -53,6 +55,7 @@ use Illuminate\Support\Facades\Crypt;
  * @property VerificationStatus $status
  * @property FailureReason|null $failure_reason
  * @property string|null $failure_comment
+ * @property CarbonImmutable|null $retry_on Failed only: the day it comes back to the worklist.
  * @property CarbonImmutable|null $completed_at
  * @property string|null $reference_number
  * @property string|null $rep_name
@@ -61,6 +64,8 @@ use Illuminate\Support\Facades\Crypt;
  * @property string|null $verified_by
  * @property string|null $created_by
  * @property string|null $updated_by
+ * @property string|null $assigned_to
+ * @property CarbonImmutable|null $assigned_at
  * @property int $lock_version
  * @property string $source
  * @property string|null $import_id
@@ -73,6 +78,7 @@ use Illuminate\Support\Facades\Crypt;
  * @property-read User|null $verifier
  * @property-read User|null $creator
  * @property-read User|null $updater
+ * @property-read User|null $assignee
  * @property-read VerificationRecord|null $previousVerification
  * @property-read VerificationFullDetail|null $fullDetails
  */
@@ -86,7 +92,7 @@ class VerificationRecord extends Model
      *
      * @var list<string>
      */
-    protected $guarded = ['id', 'record_number', 'member_id_enc', 'member_id_bidx', 'lock_version'];
+    protected $guarded = ['id', 'record_number', 'member_id_enc', 'member_id_bidx', 'lock_version', 'attempt', 'due_on', 'assigned_to', 'assigned_at'];
 
     /**
      * @var list<string>
@@ -105,6 +111,8 @@ class VerificationRecord extends Model
             'status' => VerificationStatus::class,
             'failure_reason' => FailureReason::class,
             'date_of_service' => 'date',
+            'due_on' => 'date',
+            'retry_on' => 'date',
             'verification_date' => 'date',
             'effective_date' => 'date',
             'termination_date' => 'date',
@@ -113,6 +121,8 @@ class VerificationRecord extends Model
             'annual_maximum' => 'decimal:2',
             'remaining_annual_maximum' => 'decimal:2',
             'completed_at' => 'datetime',
+            'assigned_at' => 'datetime',
+            'attempt' => 'integer',
             'lock_version' => 'integer',
         ];
     }
@@ -143,6 +153,15 @@ class VerificationRecord extends Model
     public function isCompleted(): bool
     {
         return $this->status === VerificationStatus::Completed;
+    }
+
+    /**
+     * Work still to do: a draft, a pending verification, or a failed one that
+     * may be retried. Only these can be assigned.
+     */
+    public function isOpenWork(): bool
+    {
+        return $this->status !== VerificationStatus::Completed;
     }
 
     /**
@@ -204,6 +223,16 @@ class VerificationRecord extends Model
     public function updater(): BelongsTo
     {
         return $this->belongsTo(User::class, 'updated_by');
+    }
+
+    /**
+     * Who is working on it (null: unassigned).
+     *
+     * @return BelongsTo<User, $this>
+     */
+    public function assignee(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'assigned_to');
     }
 
     /**

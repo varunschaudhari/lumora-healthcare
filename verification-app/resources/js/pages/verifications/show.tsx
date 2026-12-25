@@ -8,6 +8,7 @@ import {
     Pencil,
     Printer,
     RefreshCcw,
+    RotateCcw,
     Trash2,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -28,6 +29,8 @@ import {
     FormTypeBadge,
     VerificationStatusBadge,
 } from '@/components/verification/verification-badges';
+import { AssigneeControl } from '@/components/worklist/assignee-control';
+import { DueLabel } from '@/components/worklist/due-label';
 import { formatDateTime } from '@/lib/format';
 import { printPdf } from '@/lib/pdf';
 import {
@@ -51,6 +54,7 @@ import type {
     VerificationFields,
     VerificationOptions,
 } from '@/types/verification';
+import type { DueBucket, StaffOption } from '@/types/worklist';
 
 type Props = {
     verification: VerificationFields;
@@ -66,6 +70,13 @@ type Props = {
         updatedAt: string | null;
         completedAt: string | null;
         previous: { id: string; recordNumber: string } | null;
+        worklist: {
+            assignee: { id: string; name: string } | null;
+            due: string | null;
+            retryOn: string | null;
+            attempt: number;
+            followUp: { id: string; recordNumber: string } | null;
+        };
     };
     history: {
         id: number;
@@ -104,7 +115,16 @@ type Props = {
             sizeBytes: number;
         }[];
     };
-    can: { edit: boolean; manageDocuments: boolean };
+    can: {
+        edit: boolean;
+        manageDocuments: boolean;
+        claim: boolean;
+        release: boolean;
+        assign: boolean;
+    };
+    staff: StaffOption[];
+    today: string;
+    nextWorkingDay: string;
     attachments: { maxKb: number; types: string[] };
     options: VerificationOptions;
 };
@@ -166,10 +186,30 @@ export default function VerificationShow({
     otherVerifications,
     pdf,
     can,
+    staff,
+    today,
+    nextWorkingDay,
     attachments,
     options,
 }: Props) {
     const isFull = v.form_type === 'full';
+    const work = meta.worklist;
+    // A failed verification nobody has followed up yet: the main action is to try again.
+    const isRetryable = v.status === 'failed' && work.followUp === null;
+    const workDue = v.status === 'failed' ? work.retryOn : work.due;
+    const dueBucket = (due: string | null): DueBucket | null => {
+        if (due === null) {
+            return null;
+        }
+
+        return due < today
+            ? 'overdue'
+            : due === today
+              ? 'today'
+              : due <= nextWorkingDay
+                ? 'next'
+                : 'later';
+    };
     const upload = useForm<{ file: File | null }>({ file: null });
     const [removing, setRemoving] = useState<Props['documents'][number] | null>(
         null,
@@ -285,11 +325,18 @@ export default function VerificationShow({
                         )}
                         <Button asChild>
                             <Link href={create({ query: { from: meta.id } })}>
-                                <RefreshCcw
-                                    className="size-4"
-                                    aria-hidden="true"
-                                />
-                                Re-verify
+                                {isRetryable ? (
+                                    <RotateCcw
+                                        className="size-4"
+                                        aria-hidden="true"
+                                    />
+                                ) : (
+                                    <RefreshCcw
+                                        className="size-4"
+                                        aria-hidden="true"
+                                    />
+                                )}
+                                {isRetryable ? 'Retry' : 'Re-verify'}
                             </Link>
                         </Button>
                         {pdf.available && (
@@ -689,6 +736,75 @@ export default function VerificationShow({
                 </div>
 
                 <aside className="min-w-0 space-y-6">
+                    {v.status !== 'completed' && (
+                        <Card title="Worklist">
+                            <dl className="space-y-3 text-sm">
+                                <div>
+                                    <dt className="mb-1 text-muted-foreground">
+                                        Assigned to
+                                    </dt>
+                                    <dd>
+                                        <AssigneeControl
+                                            recordId={meta.id}
+                                            recordNumber={meta.recordNumber}
+                                            practiceId={v.client_id ?? ''}
+                                            assignee={work.assignee}
+                                            can={{
+                                                claim: can.claim,
+                                                release: can.release,
+                                                assign: can.assign,
+                                            }}
+                                            staff={staff}
+                                        />
+                                    </dd>
+                                </div>
+                                <div>
+                                    <dt className="text-muted-foreground">
+                                        {v.status === 'failed'
+                                            ? 'Retry'
+                                            : 'Due'}
+                                    </dt>
+                                    <dd className="mt-0.5">
+                                        {work.followUp ? (
+                                            <>
+                                                Followed up by{' '}
+                                                <Link
+                                                    href={show(
+                                                        work.followUp.id,
+                                                    )}
+                                                    className="font-semibold text-[#14625F] underline-offset-2 hover:underline"
+                                                >
+                                                    {work.followUp.recordNumber}
+                                                </Link>
+                                            </>
+                                        ) : v.status === 'failed' &&
+                                          workDue === null ? (
+                                            <span className="text-muted-foreground">
+                                                Waiting for the practice&rsquo;s
+                                                corrected details
+                                            </span>
+                                        ) : (
+                                            <DueLabel
+                                                due={workDue}
+                                                bucket={dueBucket(workDue)}
+                                                isRetry={v.status === 'failed'}
+                                            />
+                                        )}
+                                    </dd>
+                                </div>
+                                {work.attempt > 1 && (
+                                    <div>
+                                        <dt className="text-muted-foreground">
+                                            Attempt
+                                        </dt>
+                                        <dd className="mt-0.5">
+                                            {work.attempt}
+                                        </dd>
+                                    </div>
+                                )}
+                            </dl>
+                        </Card>
+                    )}
                     <Card title="Record">
                         <dl className="space-y-3 text-sm">
                             <div>

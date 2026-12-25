@@ -1,5 +1,11 @@
 import { Head, Link, usePage } from '@inertiajs/react';
-import { FilePlus2, ShieldAlert } from 'lucide-react';
+import {
+    AlertTriangle,
+    ArrowRight,
+    FilePlus2,
+    ListTodo,
+    ShieldAlert,
+} from 'lucide-react';
 import { BarList } from '@/components/charts/bar-list';
 import type { BarItem } from '@/components/charts/bar-list';
 import {
@@ -23,7 +29,8 @@ import {
 } from '@/components/reports/summary-table';
 import type { SummaryRow } from '@/components/reports/summary-table';
 import { Button } from '@/components/ui/button';
-import { dashboard } from '@/routes';
+import { weekday } from '@/components/worklist/due-label';
+import { dashboard, worklist } from '@/routes';
 import { index as employeesIndex } from '@/routes/employees';
 import {
     failureReasons as failureReasonsReport,
@@ -32,6 +39,7 @@ import {
 } from '@/routes/reports';
 import { create } from '@/routes/verifications';
 import type { Option, PracticeOption } from '@/types/verification';
+import type { WorklistSummary } from '@/types/worklist';
 
 type Props = {
     filters: ReportFilterState;
@@ -48,6 +56,7 @@ type Props = {
     byPractice: (SummaryRow & { id: string; name: string })[];
     byEmployee: (SummaryRow & { id: string; name: string })[];
     byInsuranceCompany: (SummaryRow & { id: string; name: string })[];
+    worklist: WorklistSummary;
     admin: {
         activeEmployees: number;
         pendingInvitations: number;
@@ -139,6 +148,8 @@ export default function Dashboard(props: Props) {
                     </Button>
                 }
             />
+
+            <WorklistStrip summary={props.worklist} />
 
             <ReportFilters
                 url={dashboard().url}
@@ -484,3 +495,43 @@ export default function Dashboard(props: Props) {
 Dashboard.layout = {
     breadcrumbs: [{ title: 'Dashboard', href: dashboard() }],
 };
+
+/**
+ * The signed-in person's own work, at a glance, linking to the worklist.
+ */
+function WorklistStrip({ summary }: { summary: WorklistSummary }) {
+    return (
+        <Link
+            href={worklist()}
+            className="mb-6 flex flex-wrap items-center gap-x-6 gap-y-2 rounded-2xl border border-border bg-card px-5 py-4 text-sm transition-colors hover:bg-secondary/40"
+        >
+            <span className="flex items-center gap-2 text-base font-bold">
+                <ListTodo className="size-5" aria-hidden="true" />
+                Your worklist
+            </span>
+            <span
+                className={
+                    summary.overdue > 0
+                        ? 'flex items-center gap-1.5 font-semibold text-[#B42318]'
+                        : 'text-muted-foreground'
+                }
+            >
+                {summary.overdue > 0 && (
+                    <AlertTriangle className="size-4" aria-hidden="true" />
+                )}
+                {count(summary.overdue)} overdue
+            </span>
+            <span>{count(summary.today)} due today</span>
+            <span>
+                {count(summary.next)} due {weekday(summary.nextDay)}
+            </span>
+            <span className="text-muted-foreground">
+                {count(summary.unassigned)} unassigned
+            </span>
+            <span className="ml-auto flex items-center gap-1 font-semibold text-[#14625F]">
+                Open worklist
+                <ArrowRight className="size-4" aria-hidden="true" />
+            </span>
+        </Link>
+    );
+}

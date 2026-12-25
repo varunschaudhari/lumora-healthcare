@@ -222,6 +222,31 @@ One phase at a time. Each phase ends with its tests passing in CI and a short de
 
 **Exit criteria:** Lumora's written sign-off on the UAT scenarios, a passed restore drill, and a signed BAA on file.
 
+## Phase 8: Worklist
+
+> **Status (26 December 2026): built; all 277 tests pass locally on MariaDB 10.11 and MySQL 8.4.**
+>
+> - **Lumora's answers used:**
+>     - A verification is due **2 working days before its date of service**, changeable in Settings → Working days. Without a date of service it is due the next working day after it was created.
+>     - **Admins assign; staff claim** unassigned work in their own practices, and hand it back.
+>     - **A retry is a new linked record**, like Re-verify: the failed attempt stays in history and in the failure-reason reports.
+>     - Saving as Failed **suggests a retry date** (the next working day for "Insurance company unavailable", none for the other reasons); staff can change or clear it.
+> - **Built:**
+>     1. **Worklist page** with tabs Mine, Unassigned, Everyone (admins) and Waiting for practice, grouped into Overdue, Due today, Due on the next working day, and Later. Filters by practice, and for admins by person.
+>     2. **Due dates**, stored on open work and recalculated when the working days or the lead time change.
+>     3. **Assigning:** new verifications go to whoever starts them (imports stay unassigned). Claiming is one conditional update, so two people can't both get the same item. Assigning never changes the record or its lock version. Every change is audited (`verification.assigned`).
+>     4. **Retry:** a **Retry on** date on failed verifications; **Retry** starts a new verification with the patient, insurance and date of service, as attempt 2, 3 and so on. A failed verification leaves the worklist once a newer one follows it up.
+>     5. A **"Your worklist"** strip on the dashboard, and a Worklist card on each open record.
+> - **Waiting for practice** lists failed verifications from the last 30 days without a retry date, so history and imported sheets don't fill it.
+
+**Tests that pass**
+
+- Due dates count working days backwards from the date of service, skip non-working days, and move when Settings change.
+- Each person sees their own and unassigned work from their practices only, most urgent first; employees don't get the Everyone tab.
+- A second person claiming the same item is refused and told who has it; only the assignee or an admin can hand it back; only admins assign, and only to active staff with access to the practice; finished work can't be assigned.
+- Assigning doesn't interrupt someone editing the record.
+- A failed verification with a retry date comes back until a retry follows it up; the retry is the next attempt and keeps the date of service; a retry date is cleared when the record stops being Failed.
+
 ## What Phase 1 still needs
 
 1. **Host details** (open question 1), so the staging deploy workflow can be written and tested against the real server.

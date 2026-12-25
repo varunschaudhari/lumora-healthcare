@@ -23,6 +23,8 @@ use App\Services\Access\ClientAccess;
 use App\Services\Audit\AuditLogger;
 use App\Services\Verifications\VerificationData;
 use App\Services\Verifications\VerificationSearch;
+use App\Services\Worklist\DueDates;
+use App\Services\Worklist\Worklist;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -40,6 +42,8 @@ class VerificationController extends Controller
     public function __construct(
         private readonly ClientAccess $access,
         private readonly AuditLogger $audit,
+        private readonly Worklist $worklist,
+        private readonly DueDates $dueDates,
     ) {}
 
     public function index(Request $request, VerificationSearch $search): Response
@@ -102,7 +106,8 @@ class VerificationController extends Controller
      * A blank form, or with ?from= a new verification that starts from an
      * earlier one (Re-verify). Re-verifying copies who the patient is and
      * their insurance; eligibility and benefits start blank so they are
-     * confirmed again.
+     * confirmed again. Starting from a failed verification is a Retry of the
+     * same request, so its date of service is kept too.
      */
     public function create(Request $request): Response
     {
@@ -125,6 +130,9 @@ class VerificationController extends Controller
             }
 
             $data['previous_verification_id'] = $previous->id;
+            if ($previous->status === VerificationStatus::Failed) {
+                $data['date_of_service'] = $copy['date_of_service'];
+            }
         } else {
             $practice = $request->query('practice');
             if (is_string($practice) && $this->access->canAccess($user, $practice)) {
@@ -144,6 +152,8 @@ class VerificationController extends Controller
                 'id' => $previous->id,
                 'recordNumber' => $previous->record_number,
                 'verificationDate' => $previous->verification_date?->format('Y-m-d'),
+                'isRetry' => $previous->status === VerificationStatus::Failed,
+                'attempt' => $previous->status === VerificationStatus::Failed ? $previous->attempt + 1 : 1,
             ] : null,
         ]);
     }
@@ -166,12 +176,18 @@ class VerificationController extends Controller
         $verification->load([
             'client:id,name,code', 'insuranceCompany:id,name', 'verifier:id,name', 'creator:id,name', 'updater:id,name',
             'previousVerification:id,record_number', 'statusHistory.changer:id,name', 'documents.uploader:id,name',
-            'pdfVersions.generator:id,name',
+            'pdfVersions.generator:id,name', 'assignee:id,name',
         ]);
 
         $this->audit->record('verification.viewed', $verification, $verification->client_id, [], [
             'record_number' => $verification->record_number,
         ], $user);
+
+        $followUp = VerificationRecord::query()
+            ->where('client_id', $verification->client_id)
+            ->where('previous_verification_id', $verification->id)
+            ->oldest('created_at')
+            ->first(['id', 'record_number']);
 
         $others = VerificationRecord::query()
             ->where('client_id', $verification->client_id)
@@ -198,6 +214,14 @@ class VerificationController extends Controller
                     'id' => $verification->previousVerification->id,
                     'recordNumber' => $verification->previousVerification->record_number,
                 ] : null,
+                'worklist' => [
+                    'assignee' => $verification->assignee !== null ? ['id' => $verification->assignee->id, 'name' => $verification->assignee->name] : null,
+                    'due' => $verification->due_on?->format('Y-m-d'),
+                    'retryOn' => $verification->retry_on?->format('Y-m-d'),
+                    'attempt' => $verification->attempt,
+                    // The newer verification that followed this one up (Retry or Re-verify), if any.
+                    'followUp' => $followUp !== null ? ['id' => $followUp->id, 'recordNumber' => $followUp->record_number] : null,
+                ],
             ],
             'history' => $verification->statusHistory->map(fn (VerificationStatusHistory $row): array => [
                 'id' => $row->id,
@@ -239,7 +263,13 @@ class VerificationController extends Controller
             'can' => [
                 'edit' => Gate::forUser($user)->allows('update', $verification),
                 'manageDocuments' => Gate::forUser($user)->allows('manageDocuments', $verification),
+                'claim' => $verification->assigned_to === null && Gate::forUser($user)->allows('claim', $verification),
+                'release' => Gate::forUser($user)->allows('release', $verification),
+                'assign' => Gate::forUser($user)->allows('assign', $verification),
             ],
+            'staff' => Gate::forUser($user)->allows('assign', $verification) ? $this->worklist->assignableStaff() : [],
+            'today' => $this->dueDates->today()->toDateString(),
+            'nextWorkingDay' => $this->dueDates->nextWorkingDay()->toDateString(),
             'attachments' => self::attachmentRules(),
             'options' => self::options(),
         ]);
@@ -310,6 +340,8 @@ class VerificationController extends Controller
             'insuranceCompanies' => $companies,
             'options' => self::options(),
             'today' => now((string) config('lumora.report_timezone'))->toDateString(),
+            // Suggested for "Retry on" when the insurance company was unavailable.
+            'nextWorkingDay' => $this->dueDates->nextWorkingDay()->toDateString(),
             'record' => null,
         ];
     }

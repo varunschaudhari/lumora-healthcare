@@ -4,6 +4,7 @@ import {
     FilePlus2,
     LayoutGrid,
     LineChart,
+    ListTodo,
     Search,
     Settings,
     Users,
@@ -21,7 +22,7 @@ import {
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import { useCurrentUrl } from '@/hooks/use-current-url';
-import { dashboard, search } from '@/routes';
+import { dashboard, search, worklist } from '@/routes';
 import { index as employeesIndex } from '@/routes/employees';
 import { index as reportsIndex } from '@/routes/reports';
 import { index as settingsIndex } from '@/routes/settings';
@@ -34,6 +35,7 @@ export function AppSidebar() {
 
     const items: NavItem[] = [
         { title: 'Dashboard', href: dashboard(), icon: LayoutGrid },
+        { title: 'Worklist', href: worklist(), icon: ListTodo },
         { title: 'New Verification', href: create(), icon: FilePlus2 },
         {
             title: 'All Verifications',

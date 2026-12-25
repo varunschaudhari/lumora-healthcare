@@ -142,6 +142,8 @@ class SaveVerificationRequest extends FormRequest
             // Outcome
             'failure_reason' => ['exclude_unless:status,failed', 'required', Rule::enum(FailureReason::class)],
             'failure_comment' => ['exclude_unless:status,failed', 'nullable', 'required_if:failure_reason,other', 'string', 'max:2000'],
+            // When a failed verification comes back to the worklist; empty waits for the practice.
+            'retry_on' => ['exclude_unless:status,failed', 'nullable', 'date_format:Y-m-d', 'after_or_equal:2000-01-01', 'before:2100-01-01'],
 
             // Call notes
             'reference_number' => ['nullable', 'string', 'max:80'],
@@ -231,6 +233,7 @@ class SaveVerificationRequest extends FormRequest
             'member_id' => 'member ID',
             'payer_id' => 'payer ID',
             'verification_date' => 'verification date',
+            'retry_on' => 'retry date',
             'individual_deductible' => 'individual deductible',
             'remaining_individual_deductible' => 'remaining deductible',
             'annual_maximum' => 'annual maximum',

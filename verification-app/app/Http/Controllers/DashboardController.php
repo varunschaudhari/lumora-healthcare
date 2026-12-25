@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Services\Access\ClientAccess;
 use App\Services\Reports\DashboardMetrics;
 use App\Services\Reports\Summary;
+use App\Services\Worklist\Worklist;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -18,7 +19,7 @@ use Inertia\Response;
  */
 class DashboardController extends Controller
 {
-    public function __invoke(Request $request, ClientAccess $access, DashboardMetrics $metrics): Response
+    public function __invoke(Request $request, ClientAccess $access, DashboardMetrics $metrics, Worklist $worklist): Response
     {
         /** @var User $user */
         $user = $request->user();
@@ -43,6 +44,8 @@ class DashboardController extends Controller
             'byPractice' => self::table($metrics->byPractice($filters)),
             'byEmployee' => self::table($byEmployee),
             'byInsuranceCompany' => self::table(array_slice($metrics->byInsuranceCompany($filters), 0, 8)),
+            // The signed-in person's own work, for the strip at the top.
+            'worklist' => $worklist->summary($user),
             'admin' => $user->isAdmin() ? [
                 'activeEmployees' => User::query()->where('is_active', true)->count(),
                 'pendingInvitations' => User::query()->where('is_active', true)->whereNull('email_verified_at')->count(),

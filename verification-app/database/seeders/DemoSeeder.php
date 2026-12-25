@@ -8,6 +8,7 @@ use App\Models\Client;
 use App\Models\InsuranceCompany;
 use App\Models\User;
 use App\Models\VerificationRecord;
+use App\Services\Worklist\DueDates;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
@@ -101,6 +102,8 @@ class DemoSeeder extends Seeder
         $moreno = User::query()->where('email', 'j.moreno@example.com')->firstOrFail();
         $payer = fn (string $name): string => InsuranceCompany::query()->where('name', $name)->valueOrFail('id');
         $day = fn (int $daysAgo): string => now((string) config('lumora.report_timezone'))->subDays($daysAgo)->toDateString();
+        $ahead = fn (int $days): string => now((string) config('lumora.report_timezone'))->addDays($days)->toDateString();
+        $nextWorkingDay = app(DueDates::class)->nextWorkingDay()->toDateString();
 
         $base = fn (Client $practice, string $first, string $last, string $dob, string $member, string $company, int $daysAgo): array => [
             'client_id' => $practice->id,
@@ -157,13 +160,17 @@ class DemoSeeder extends Seeder
             'subscriber_first_name' => 'Morgan',
             'subscriber_last_name' => 'Placeholder',
             'subscriber_dob' => '1980-05-05',
+            'date_of_service' => $ahead(6),
             'status' => 'failed',
             'failure_reason' => 'payer_unavailable',
             'failure_comment' => 'Phone line closed; try again tomorrow.',
+            // Comes back to the worklist for a retry.
+            'retry_on' => $nextWorkingDay,
         ]);
 
         $save->handle($moreno, [
             ...$base($practices['PR'], 'Casey', 'Demo', '2009-03-21', 'DEMO000404', 'Guardian', 0),
+            'date_of_service' => $ahead(3),
             'form_type' => 'full',
             'status' => 'pending',
             'family_deductible' => '150.00',
@@ -187,6 +194,19 @@ class DemoSeeder extends Seeder
             'patient_last_name' => 'Sample',
             'create_new_patient' => true,
         ]);
+
+        // Two requests nobody has claimed yet, for the worklist's Unassigned tab.
+        foreach ([
+            [$practices['NS'], 'Taylor', 'Example', '1975-08-19', 'DEMO000505', 'Aetna Dental', 2],
+            [$practices['LV'], 'Jesse', 'Demo', '1999-12-02', 'DEMO000606', 'United Concordia', 5],
+        ] as [$practice, $firstName, $lastName, $dob, $member, $company, $inDays]) {
+            $request = $save->handle($patel, [
+                ...$base($practice, $firstName, $lastName, $dob, $member, $company, 0),
+                'date_of_service' => $ahead($inDays),
+                'status' => 'pending',
+            ]);
+            $request->forceFill(['assigned_to' => null, 'assigned_at' => null])->save();
+        }
 
         $this->seedHistory($practices, $save);
     }

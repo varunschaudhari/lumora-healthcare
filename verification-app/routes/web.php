@@ -17,9 +17,11 @@ use App\Http\Controllers\PatientController;
 use App\Http\Controllers\PatientMatchController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SearchController;
+use App\Http\Controllers\VerificationAssignmentController;
 use App\Http\Controllers\VerificationController;
 use App\Http\Controllers\VerificationDocumentController;
 use App\Http\Controllers\VerificationPdfController;
+use App\Http\Controllers\WorklistController;
 use Illuminate\Auth\Middleware\RequirePassword;
 use Illuminate\Support\Facades\Route;
 
@@ -43,6 +45,12 @@ Route::middleware('auth')->group(function () {
 
     Route::middleware('mfa')->group(function () {
         Route::get('dashboard', DashboardController::class)->name('dashboard');
+
+        // The worklist: what to do next. Claiming, handing back and assigning work.
+        Route::get('worklist', WorklistController::class)->name('worklist');
+        Route::post('verifications/{verification}/claim', [VerificationAssignmentController::class, 'claim'])->name('verifications.claim');
+        Route::post('verifications/{verification}/release', [VerificationAssignmentController::class, 'release'])->name('verifications.release');
+        Route::put('verifications/{verification}/assignee', [VerificationAssignmentController::class, 'assign'])->name('verifications.assign');
 
         // Verifications. Records from practices the user can't see are "not found" (404).
         Route::post('verifications/patient-matches', PatientMatchController::class)

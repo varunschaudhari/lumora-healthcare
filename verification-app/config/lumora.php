@@ -85,6 +85,12 @@ return [
         'skip_data' => ['sessions', 'cache', 'cache_locks', 'jobs', 'job_batches', 'failed_jobs'],
     ],
 
+    'worklist' => [
+        // A verification is due this many working days before its date of
+        // service. Admins can change it in Settings; this is the starting value.
+        'due_lead_days' => 2,
+    ],
+
     'reports' => [
         // Days that count as working days for "per working day" figures, as ISO
         // weekday numbers (1 = Monday … 7 = Sunday). Admins can change this in

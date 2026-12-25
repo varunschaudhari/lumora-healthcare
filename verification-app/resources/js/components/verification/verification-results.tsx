@@ -237,11 +237,11 @@ function RowActions({
     );
 }
 
-function Pagination({
+export function Pagination({
     records,
     countLabel,
 }: {
-    records: Paginated<VerificationRow>;
+    records: Pick<Paginated<unknown>, 'links' | 'total'>;
     countLabel: string;
 }) {
     return (

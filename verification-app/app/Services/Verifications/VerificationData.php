@@ -24,7 +24,7 @@ final class VerificationData
         'date_of_service', 'relationship_to_subscriber', 'insurance_company_id', 'plan_name', 'member_id',
         'group_name', 'group_number', 'payer_id', 'verification_date', 'eligibility_status', 'effective_date',
         'termination_date', 'individual_deductible', 'remaining_individual_deductible', 'annual_maximum',
-        'remaining_annual_maximum', 'failure_reason', 'failure_comment', 'reference_number', 'rep_name',
+        'remaining_annual_maximum', 'failure_reason', 'failure_comment', 'retry_on', 'reference_number', 'rep_name',
         'call_reference_number', 'remarks',
     ];
 
@@ -32,7 +32,7 @@ final class VerificationData
         'individual_deductible', 'remaining_individual_deductible', 'annual_maximum', 'remaining_annual_maximum',
     ];
 
-    public const DATE_FIELDS = ['date_of_service', 'verification_date', 'effective_date', 'termination_date'];
+    public const DATE_FIELDS = ['date_of_service', 'verification_date', 'effective_date', 'termination_date', 'retry_on'];
 
     /**
      * An empty form, for a new verification.

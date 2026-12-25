@@ -29,7 +29,10 @@ class DemoDataTest extends TestCase
 
         // Verifications for made-up patients, in every status, not duplicated by a second run.
         // Six showing every status, and 120 earlier ones for the dashboard and reports.
-        $this->assertSame(126, VerificationRecord::query()->count());
+        $this->assertSame(128, VerificationRecord::query()->count());
+        // The worklist has something in every tab: unassigned requests and a retry.
+        $this->assertSame(2, VerificationRecord::query()->where('status', 'pending')->whereNull('assigned_to')->whereNotNull('due_on')->count());
+        $this->assertSame(1, VerificationRecord::query()->whereNotNull('retry_on')->count());
         $this->assertSame(
             ['completed', 'draft', 'failed', 'pending'],
             VerificationRecord::query()->distinct()->orderBy('status')->pluck('status')->map(fn ($status) => $status->value)->all(),

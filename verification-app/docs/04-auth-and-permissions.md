@@ -56,6 +56,8 @@ sequenceDiagram
 | Edit a Draft or Pending verification                   | Yes                                                                                | Yes, in assigned practices                                      |
 | Edit a Completed verification                          | Yes                                                                                | Only where the assignment has **Can edit completed**            |
 | Change status (Pending, Completed, Failed)             | Yes                                                                                | Yes, in assigned practices                                      |
+| Worklist: claim unassigned work, hand back your own    | Yes                                                                                | Yes, in assigned practices                                      |
+| Worklist: assign work to someone                       | Yes, to active staff who can see that practice                                     | No                                                              |
 | Delete a verification                                  | No one. Records are permanent; a wrong record is corrected and the change audited. | No                                                              |
 | Preview, download or print PDFs                        | Yes                                                                                | Assigned practices                                              |
 | Universal search and history                           | All practices                                                                      | Assigned practices                                              |

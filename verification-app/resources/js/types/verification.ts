@@ -57,6 +57,8 @@ export type VerificationFields = {
     remaining_annual_maximum: string | null;
     failure_reason: string | null;
     failure_comment: string | null;
+    /** Failed only: the day it comes back to the worklist. */
+    retry_on: string | null;
     reference_number: string | null;
     rep_name: string | null;
     call_reference_number: string | null;
