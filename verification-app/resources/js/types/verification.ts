@@ -113,3 +113,46 @@ export type PatientMatch = {
     verificationCount: number;
     lastVerificationDate: string | null;
 };
+
+/** One verification in a results table (list, search, patient history). */
+export type VerificationRow = {
+    id: string;
+    recordNumber: string;
+    formType: string;
+    status: string;
+    eligibilityStatus: string | null;
+    practice: string;
+    patient: {
+        id: string;
+        name: string;
+        dob: string | null;
+        practicePatientId: string | null;
+    };
+    insuranceCompany: string | null;
+    verificationDate: string | null;
+    dateOfService: string | null;
+    verifiedBy: string | null;
+    canEdit: boolean;
+    canPdf: boolean;
+};
+
+/** A Laravel paginator as Inertia receives it. */
+export type Paginated<T> = {
+    data: T[];
+    links: { url: string | null; label: string; active: boolean }[];
+    total: number;
+};
+
+/** Filters shared by the verification list and the search page. */
+export type ResultFilters = {
+    practice: string | null;
+    status: string | null;
+    form: string | null;
+    employee: string | null;
+    from: string | null;
+    to: string | null;
+    sort: string;
+    direction: string;
+};
+
+export type SearchFieldOption = Option & { hint: string; isDate: boolean };

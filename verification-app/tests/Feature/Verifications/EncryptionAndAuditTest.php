@@ -24,7 +24,9 @@ class EncryptionAndAuditTest extends VerificationTestCase
 
         $this->assertStringNotContainsString('1985-04-12', implode('|', array_map('strval', $patientRow)));
         $this->assertStringNotContainsString('1983-09-30', implode('|', array_map('strval', $subscriberRow)));
-        $this->assertStringNotContainsString('XZT', implode('|', array_map('strval', $recordRow)));
+        // The whole member ID: a short piece like "XZT" can turn up by chance in
+        // encrypted text, which uses the same letters; a space or dash never can.
+        $this->assertStringNotContainsString('XZT 123-456', implode('|', array_map('strval', $recordRow)));
 
         $this->assertSame(BlindIndex::hash('dob', '1985-04-12'), $patientRow['dob_bidx']);
         // Member IDs match however they were typed.
@@ -61,8 +63,12 @@ class EncryptionAndAuditTest extends VerificationTestCase
         // Raw rows: patient details appear only inside the encrypted columns.
         foreach (DB::table('audit_logs')->get() as $row) {
             $plain = implode('|', [(string) $row->action, (string) $row->meta, (string) $row->subject_type]);
-            foreach (['Avery', 'Testpatient', '1985-04-12', 'XZT'] as $detail) {
+            foreach (['Avery', 'Testpatient', '1985-04-12', 'XZT 123-456', 'XZT123456'] as $detail) {
                 $this->assertStringNotContainsString($detail, $plain);
+            }
+            // The encrypted column is checked for values as they'd appear unencrypted
+            // (quoted, or with spaces and dashes), which encrypted text can never contain.
+            foreach (['"Avery"', '"Testpatient"', '1985-04-12', 'XZT 123-456'] as $detail) {
                 $this->assertStringNotContainsString($detail, (string) $row->changes);
             }
         }

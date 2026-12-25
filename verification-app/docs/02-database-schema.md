@@ -209,6 +209,7 @@ Three layers, so a bug in one is caught by another:
 
 - Encryption uses Laravel's encrypter: AES-256 with `APP_KEY`, rotated through `APP_PREVIOUS_KEYS`.
 - The keyed hashes use a separate secret, `BLIND_INDEX_KEY`, so the hash can't be reversed without it.
+- Search indexes (Phase 4): `(client_id, last_name, first_name)` and `(client_id, first_name)` on patients and subscribers, `(client_id, group_name)`, `(client_id, group_number)`, `(client_id, member_id_bidx)` and `(client_id, date_of_service)` on verification records.
 - Names stay plain text because staff search by partial names. Encrypting them would mean exact-only name search. That trade-off is open question 13.
 
 ## 6. History and "never overwrite"

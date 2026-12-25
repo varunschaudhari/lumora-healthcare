@@ -21,7 +21,7 @@ import {
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import { useCurrentUrl } from '@/hooks/use-current-url';
-import { dashboard } from '@/routes';
+import { dashboard, search } from '@/routes';
 import { index as employeesIndex } from '@/routes/employees';
 import { index as settingsIndex } from '@/routes/settings';
 import { create, index as verificationsIndex } from '@/routes/verifications';
@@ -45,9 +45,12 @@ export function AppSidebar() {
         },
         {
             title: 'Patient Search',
-            href: '#',
+            href: search(),
             icon: Search,
-            comingIn: 'Phase 4',
+            // A patient's history page belongs here too.
+            isActive:
+                currentUrl.startsWith('/search') ||
+                currentUrl.startsWith('/patients/'),
         },
         { title: 'Reports', href: '#', icon: LineChart, comingIn: 'Phase 5' },
         ...(auth.user.isAdmin

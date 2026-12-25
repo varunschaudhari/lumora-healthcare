@@ -64,7 +64,7 @@ One phase at a time. Each phase ends with its tests passing in CI and a short de
 
 ## Phase 3: PDFs
 
-> **Status (25 December 2026): built; all 160 tests pass locally on MariaDB 10.11 and MySQL 8.4.**
+> **Status (25 December 2026): built and pushed; all 160 tests passed locally on MariaDB 10.11 and MySQL 8.4.** On GitHub the MySQL 8.4 job passed and the MariaDB job failed once. The likely cause is a Phase 2 test that could fail at random: it looked for "XZT" inside encrypted text, where those three letters can appear by chance. It is fixed in Phase 4.
 >
 > - **Built:** items 1 to 4 below. The 20 new tests cover what each PDF shows, versions, access and auditing, plus the largest-form fix above.
 > - **Lumora's answers used:** the Lumora logo and the practice's name in the header (no practice logos); PDFs are written for the practice, so they show every field; only Completed and Failed verifications have PDFs.
@@ -88,6 +88,24 @@ One phase at a time. Each phase ends with its tests passing in CI and a short de
 - Page numbers are correct on a long full form.
 
 ## Phase 4: Universal search and patient history
+
+> **Status (25 December 2026): built; all 189 tests pass locally on MariaDB 10.11 and MySQL 8.4.**
+>
+> - **Built:** items 1 to 3 below. The 29 new tests cover every search field, practice separation, same-name patients, the audit log, filters, sorting and paging, patient history, and the 10,000-record speed check.
+> - **Search** (Patient Search in the sidebar):
+>     - Choose a field, then type the term.
+>     - Patient and subscriber names: every word must be the start of the first or last name, in either order, so "Ave Sam" finds Avery Sample.
+>     - Patient ID, group name and group number: match from the start.
+>     - Insurance company: any part of its name or one of its other names.
+>     - Member ID and date of birth: exact match, because they are encrypted.
+>     - Verification ID: the full ID or just its last digits.
+>     - Dates: typed as 12/24/2026 or 2026-12-24.
+> - **Filters** on both the search page and All Verifications: practice, status, form, employee (who recorded the outcome), a verification date range, and sorting.
+> - **Results** show each patient's date of birth and patient ID, so patients who share a name are separate rows. Each row has View, Edit (when allowed), PDF and Print (Completed and Failed only), and History.
+> - **Patient history** lists every verification of one patient, newest first, with Re-verify from the latest one.
+> - **Audit:** a search is logged with the field, the names of the filters and the number of results, never what was typed. Opening a patient's history is logged.
+> - **Speed:** with 10,000 records, each search took 0.06 to 0.3 seconds on the development machine. New indexes cover first-name and group-name searches.
+> - **Also fixed:** the test that could fail at random (see Phase 3). GitHub now shows each failing test's name and message on the run's summary page.
 
 **Build**
 

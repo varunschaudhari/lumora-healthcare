@@ -22,11 +22,12 @@ use App\Models\VerificationStatusHistory;
 use App\Services\Access\ClientAccess;
 use App\Services\Audit\AuditLogger;
 use App\Services\Verifications\VerificationData;
+use App\Services\Verifications\VerificationSearch;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -41,68 +42,58 @@ class VerificationController extends Controller
         private readonly AuditLogger $audit,
     ) {}
 
-    public function index(Request $request): Response
+    public function index(Request $request, VerificationSearch $search): Response
     {
         /** @var User $user */
         $user = $request->user();
+        $filters = $request->validate(VerificationSearch::rules());
+        $term = trim((string) ($filters['q'] ?? ''));
+        $error = null;
 
-        $filters = $request->validate([
-            'practice' => ['nullable', 'string', 'size:26'],
-            'status' => ['nullable', 'string', 'in:'.implode(',', array_column(VerificationStatus::cases(), 'value'))],
-            'form' => ['nullable', 'string', 'in:short,full'],
-            'q' => ['nullable', 'string', 'max:80'],
-        ]);
+        $query = $search->filter(VerificationRecord::query(), $filters);
 
-        // Practices where this user may also change completed records.
-        $editsCompleted = $user->isAdmin()
-            ? null
-            : DB::table('client_user')->where('user_id', $user->getKey())->where('can_edit_completed', true)->pluck('client_id')->all();
+        if ($term !== '') {
+            try {
+                // A verification ID, or the start of the patient's first or last name.
+                $query = $search->quick($query, $term);
+            } catch (ValidationException $e) {
+                $error = $e->validator->errors()->first('q');
+                $query->whereRaw('1 = 0');
+            }
+        }
 
-        $records = VerificationRecord::query()
-            ->with(['client:id,name,code', 'patient:id,first_name,last_name', 'insuranceCompany:id,name', 'verifier:id,name'])
-            ->when($filters['practice'] ?? null, fn (Builder $q, string $practice) => $q->where('client_id', $practice))
-            ->when($filters['status'] ?? null, fn (Builder $q, string $status) => $q->where('status', $status))
-            ->when($filters['form'] ?? null, fn (Builder $q, string $form) => $q->where('form_type', $form))
-            ->when($filters['q'] ?? null, function (Builder $q, string $term): void {
-                $term = trim($term);
-                // A record number, or the start of the patient's first or last name.
-                if (preg_match('/^VER-/i', $term) === 1) {
-                    $q->where('record_number', 'like', strtoupper($term).'%');
-
-                    return;
-                }
-                $like = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $term).'%';
-                $q->whereHas('patient', fn (Builder $p) => $p->where('last_name', 'like', $like)->orWhere('first_name', 'like', $like));
-            })
-            ->orderByDesc('created_at')
-            ->orderByDesc('id')
+        $editsCompleted = VerificationSearch::editsCompleted($user);
+        $records = $search->sort($query->with(VerificationSearch::rowRelations()), $filters['sort'] ?? null, $filters['direction'] ?? null, 'created_at')
             ->paginate(25)
             ->withQueryString()
-            ->through(fn (VerificationRecord $record): array => [
-                'id' => $record->id,
-                'recordNumber' => $record->record_number,
-                'practice' => $record->client->name,
-                'patient' => $record->patient->full_name,
-                'insuranceCompany' => $record->insuranceCompany?->name,
-                'formType' => $record->form_type->value,
-                'status' => $record->status->value,
-                'eligibilityStatus' => $record->eligibility_status?->value,
-                'verificationDate' => $record->verification_date?->format('Y-m-d'),
-                'verifiedBy' => $record->verifier?->name,
-                'updatedAt' => $record->updated_at?->toIso8601String(),
-                'canEdit' => ! $record->isCompleted() || $editsCompleted === null || in_array($record->client_id, $editsCompleted, true),
-                'canPdf' => $record->canHavePdf(),
-            ]);
+            ->through(fn (VerificationRecord $record): array => VerificationSearch::row($record, $editsCompleted));
+
+        if ($term !== '') {
+            // That a search was made, never what was typed.
+            $this->audit->record('search.performed', null, null, [], [
+                'page' => 'list',
+                'field' => 'quick',
+                'filters' => VerificationSearch::filtersUsed($filters),
+                'results' => $records->total(),
+            ], $user);
+        }
 
         return Inertia::render('verifications/index', [
             'records' => $records,
+            'searchError' => $error,
             'filters' => [
                 'practice' => $filters['practice'] ?? null,
                 'status' => $filters['status'] ?? null,
                 'form' => $filters['form'] ?? null,
-                'q' => $filters['q'] ?? null,
+                'employee' => $filters['employee'] ?? null,
+                'from' => $filters['from'] ?? null,
+                'to' => $filters['to'] ?? null,
+                'sort' => $filters['sort'] ?? 'created_at',
+                'direction' => $filters['direction'] ?? 'desc',
+                'q' => $term !== '' ? $term : null,
             ],
             'practices' => $this->access->clients($user)->orderBy('name')->get(['id', 'name', 'code']),
+            'employees' => self::employeeOptions(),
             'options' => self::options(),
         ]);
     }
@@ -321,6 +312,22 @@ class VerificationController extends Controller
             'today' => now((string) config('lumora.report_timezone'))->toDateString(),
             'record' => null,
         ];
+    }
+
+    /**
+     * Staff to filter by. Deactivated staff are listed too, since they may
+     * have verified older records.
+     *
+     * @return list<array{value: string, label: string}>
+     */
+    public static function employeeOptions(): array
+    {
+        $options = [];
+        foreach (User::query()->orderBy('name')->get(['id', 'name', 'is_active']) as $user) {
+            $options[] = ['value' => (string) $user->id, 'label' => $user->is_active ? $user->name : $user->name.' (deactivated)'];
+        }
+
+        return $options;
     }
 
     /**

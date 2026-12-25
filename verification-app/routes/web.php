@@ -11,7 +11,9 @@ use App\Http\Controllers\Auth\InvitationController;
 use App\Http\Controllers\Auth\KeepAliveController;
 use App\Http\Controllers\Auth\TwoFactorSetupController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\PatientController;
 use App\Http\Controllers\PatientMatchController;
+use App\Http\Controllers\SearchController;
 use App\Http\Controllers\VerificationController;
 use App\Http\Controllers\VerificationDocumentController;
 use App\Http\Controllers\VerificationPdfController;
@@ -57,6 +59,11 @@ Route::middleware('auth')->group(function () {
             ->name('verifications.pdf.latest');
         Route::get('verifications/{verification}/pdf/{pdfVersion}', [VerificationPdfController::class, 'show'])
             ->name('verifications.pdf.show');
+        Route::get('search', SearchController::class)
+            ->middleware('throttle:60,1')
+            ->name('search');
+        Route::get('patients/{patient}', [PatientController::class, 'show'])
+            ->name('patients.show');
 
         // Your own account.
         Route::prefix('account')->name('account.')->group(function () {

@@ -29,12 +29,14 @@ import {
     VerificationStatusBadge,
 } from '@/components/verification/verification-badges';
 import { formatDateTime } from '@/lib/format';
+import { printPdf } from '@/lib/pdf';
 import {
     formatBytes,
     formatDate,
     formatMoney,
     optionLabel,
 } from '@/lib/verification';
+import { show as patientHistory } from '@/routes/patients';
 import { create, edit, index, show } from '@/routes/verifications';
 import {
     destroy as destroyDocument,
@@ -134,31 +136,6 @@ function Fields({ items }: { items: [string, ReactNode][] }) {
             ))}
         </dl>
     );
-}
-
-/**
- * Prints a PDF without leaving the page: loads it in a hidden frame and
- * opens the browser's print dialog. If the browser won't print from a
- * frame, the PDF opens in a new tab instead, where it can be printed.
- */
-function printPdf(url: string, onDone: () => void) {
-    const frame = document.createElement('iframe');
-    frame.title = 'PDF for printing';
-    frame.style.cssText =
-        'position:fixed;right:0;bottom:0;width:0;height:0;border:0;';
-    frame.src = url;
-    frame.onload = () => {
-        try {
-            frame.contentWindow?.focus();
-            frame.contentWindow?.print();
-        } catch {
-            window.open(url, '_blank', 'noopener');
-        }
-
-        onDone();
-        window.setTimeout(() => frame.remove(), 60_000);
-    };
-    document.body.appendChild(frame);
 }
 
 function Card({
@@ -1039,7 +1016,17 @@ export default function VerificationShow({
                         </ol>
                     </Card>
 
-                    <Card title="Other verifications for this patient">
+                    <Card
+                        title="Other verifications for this patient"
+                        actions={
+                            <Link
+                                href={patientHistory(v.patient_id ?? '')}
+                                className="text-sm font-semibold text-[#14625F] underline-offset-2 hover:underline"
+                            >
+                                Full history
+                            </Link>
+                        }
+                    >
                         {otherVerifications.length === 0 ? (
                             <p className="text-sm text-muted-foreground">
                                 None yet.

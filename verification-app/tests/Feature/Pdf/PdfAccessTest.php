@@ -91,7 +91,7 @@ class PdfAccessTest extends PdfTestCase
             $this->assertSame($record->client_id, $log->client_id);
             $this->assertSame($this->employee->id, $log->user_id);
             $plain = json_encode($log->meta, JSON_THROW_ON_ERROR).json_encode($log->changes, JSON_THROW_ON_ERROR);
-            foreach (['Avery', 'Testpatient', 'XZT', '1985'] as $patientDetail) {
+            foreach (['Avery', 'Testpatient', 'XZT 123-456', '1985-04-12'] as $patientDetail) {
                 $this->assertStringNotContainsString($patientDetail, $plain);
             }
         }

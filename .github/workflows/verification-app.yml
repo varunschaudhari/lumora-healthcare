@@ -136,4 +136,9 @@ jobs:
           npm run build
 
       - name: Run tests
-        run: php artisan test
+        run: php artisan test --log-junit storage/logs/junit.xml
+
+      # Puts each failing test's name and message on the run's summary page.
+      - name: Show failing tests
+        if: failure()
+        run: php tests/Support/junit-annotations.php storage/logs/junit.xml
