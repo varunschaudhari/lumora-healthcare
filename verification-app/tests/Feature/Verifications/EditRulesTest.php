@@ -61,7 +61,11 @@ class EditRulesTest extends VerificationTestCase
         $log = AuditLog::query()->where('action', 'verification.updated')->sole();
         $this->assertSame('Payer corrected the plan name on a call-back', $log->reason);
         $this->assertSame(['old' => 'PPO Plus (Demo)', 'new' => 'Corrected plan'], $log->changes['plan_name'] ?? null);
-        $this->assertSame(['record_number' => $record->record_number, 'form_type' => 'short', 'lock_version' => 2], $log->meta);
+        // MySQL stores JSON objects with their keys re-sorted (MariaDB keeps the
+        // written order), so compare without depending on key order.
+        $meta = $log->meta ?? [];
+        ksort($meta);
+        $this->assertSame(['form_type' => 'short', 'lock_version' => 2, 'record_number' => $record->record_number], $meta);
     }
 
     public function test_admins_can_edit_completed_records_with_a_reason(): void
