@@ -69,7 +69,7 @@ One-time setup:
 
 Then, once:
 
-1. Turn on SSL, then uncomment the "Force HTTPS" lines in `.htaccess` and push.
+1. ~~Turn on SSL, then switch on the HTTPS redirect in `.htaccess`.~~ Done 26 December 2026: every visit goes to `https://lumora-healthcare.com` (HTTPS, without www).
 2. Send a test message from the contact form and check that it arrives in the inbox (look in spam too). If it doesn't arrive, ask your host to allow mail from `no-reply@lumora-healthcare.com`, or add SPF/DKIM records for the domain.
 3. Submit `https://lumora-healthcare.com/sitemap.xml` in Google Search Console.
 
