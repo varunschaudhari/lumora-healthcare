@@ -44,7 +44,7 @@ Current contact details used across the site:
 Co-founders' direct contacts appear only on `about.html` (team cards) and `contact.html` ("Talk to a co-founder" box), not in the top bar or footer:
 
 - Shubham Ramaiyya: sramaiyya29@gmail.com · +91 84688 47368
-- Rohan Bhatia: bhatiasince042625@gmail.com · +91 73032 63761 · +91 91852 63761
+- Rohan Bhatia: bhatiarohan123@gmail.com
 
 ## Contact form
 

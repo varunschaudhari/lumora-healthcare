@@ -16,7 +16,7 @@ const LUMORA_TO = 'info@lumora-healthcare.com';
 
 // Copies of every enquiry (the co-founders). Use [] to send to LUMORA_TO only.
 const LUMORA_CC = [
-    'bhatiasince042625@gmail.com',
+    'bhatiarohan123@gmail.com',
     'sramaiyya29@gmail.com',
 ];
 
